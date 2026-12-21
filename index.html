@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agresszió-kódoló</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#eceef2);--mute:light-dark(#5c6370,#9aa3b2);--line:light-dark(#e3e5ea,#262b35);--card:light-dark(#f6f7f9,#161a22);--blue:#0a5cff;--red:#e6261f;--amber:#ffb400;--green:#00a05a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:2px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;padding:8px 14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+input,select{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
+.mute{color:var(--mute)}.small{font-size:14px}.hide{display:none!important}.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}th{font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+#login{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px}
+#login form{width:min(380px,100%);display:grid;gap:12px}#login h1{font-size:32px;border-bottom:6px solid var(--blue);padding-bottom:10px}
+#login label{display:grid;gap:4px;font-size:14px;color:var(--mute)}#loginErr{color:var(--red);min-height:1.4em;font-size:14px}
+</style>
+<div id="login"><form id="loginForm" autocomplete="on">
+  <h1>Agresszió-kódoló</h1>
+  <p class="mute small">Jelentkezz be a projektvezetőtől kapott felhasználónévvel és jelszóval.</p>
+  <label>Felhasználónév<input id="lUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+  <label>Jelszó<input id="lPw" name="password" type="password" autocomplete="current-password" required></label>
+  <button class="pri" type="submit" id="lBtn">Belépés</button>
+  <div id="loginErr" role="alert"></div>
+</form></div>
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px clamp(16px,3vw,32px);border-bottom:6px solid var(--blue)}
+header h1{font-size:26px;margin-right:auto}
+header nav{display:flex;gap:6px;flex-wrap:wrap}
+header nav button[aria-current=true]{border-color:var(--ink);font-weight:600}
+#who{font-size:14px}
+.stats{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;font-size:14px}
+.stats b{font-size:22px;font-weight:800;margin-right:4px}
+.prog{flex-basis:100%;display:flex;align-items:center;gap:12px;font-size:14px}
+.bar{flex:1;height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green);width:0;transition:width .3s}
+</style>
+<header>
+  <h1>Agresszió-kódoló</h1>
+  <span id="who" class="mute">Betöltés…</span>
+  <nav>
+    <button id="tCode" aria-current="true">Kódolás</button>
+    <button id="tMoney">Pénzügyek</button>
+    <button id="tHelp">Súgó</button>
+    <button id="tAdmin" class="hide">Admin</button>
+    <button id="bPw" class="small">Jelszó</button>
+    <button id="bOut" class="small">Kilépés</button>
+  </nav>
+  <div class="stats"><span><b id="sToday">0</b>ma</span><span><b id="sTotal">0</b>összesen</span><span><b id="sEarn">0 Ft</b>megkeresve</span></div>
+  <div class="prog"><span id="batchName" class="mute"></span><div class="bar"><i id="barFill"></i></div><span id="progTxt"></span></div>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:20px clamp(16px,3vw,32px) 60px}
+#vCode{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px}
+@media(max-width:860px){#vCode{grid-template-columns:minmax(0,1fr);gap:16px}}
+.msg{padding:14px 16px;border-radius:12px;background:var(--card);border-left:6px solid var(--amber);margin-bottom:16px}
+.ctx{font-size:14px;color:var(--mute);margin-bottom:8px}
+.parent{border-left:4px solid var(--line);padding:6px 12px;margin:0 0 12px;font-size:15px;color:var(--mute);white-space:pre-wrap;max-height:9em;overflow:auto}
+#cText{font-size:20px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);padding:20px;border-radius:14px;min-height:120px;max-height:60vh;overflow:auto}
+.nav{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+#grid{display:flex;flex-wrap:wrap;gap:3px;margin-top:14px;max-height:120px;overflow:auto}
+#grid b{width:14px;height:14px;border-radius:3px;background:var(--line);cursor:pointer}
+#grid b.done{background:var(--green)}#grid b.skip{background:var(--amber)}#grid b.cur{outline:2px solid var(--ink)}
+.panel h2{font-size:18px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+#levels{display:grid;gap:6px}
+#levels button{display:grid;grid-template-columns:44px minmax(0,1fr);text-align:left;align-items:center;gap:10px;padding:8px 10px;border-left-width:10px;min-height:56px}
+#levels button b{font-size:26px;font-weight:800;text-align:center}
+#levels button span{font-size:16px;line-height:1.25}#levels button small{display:block;color:var(--mute);font-size:13px}
+#levels button[aria-pressed=true]{background:var(--card);border-color:var(--ink);border-left-color:inherit}
+#levels button.flash{background:var(--card)}
+#bUnclear{width:100%;margin-top:6px;font-size:15px}#bUnclear[aria-pressed=true]{border-color:var(--amber);background:var(--card)}
+#saveMsg{min-height:1.5em;font-size:14px;margin-top:8px}
+</style>
+<main>
+<section id="vCode">
+  <div>
+    <div id="gate" class="msg hide"></div>
+    <div class="ctx"><span id="cCtx"></span> <button id="bPost" class="small hide" style="min-height:32px;padding:2px 10px;margin-left:6px">Poszt leírása</button></div>
+    <div class="parent hide" id="cParent"></div>
+    <div id="cText" aria-live="polite">Betöltés…</div>
+    <div class="nav">
+      <button id="bPrev" title="Előző (←)">← Előző</button>
+      <button id="bNext" title="Következő (→)">Következő →</button>
+      <button id="bFirst">Első kódolatlan</button>
+      <span class="mute small" id="pos"></span>
+    </div>
+    <div id="grid" aria-label="Kommentek áttekintése"></div>
+  </div>
+  <div class="panel">
+    <h2>Szint <button id="bWizard" class="small" style="margin-left:auto;min-height:36px;padding:4px 10px">Döntési segéd</button></h2>
+    <div id="levels"></div>
+    <button id="bUnclear" aria-pressed="false">Nem értelmezhető (nem magyar, üres, csak link)</button>
+    <div id="saveMsg" class="mute">Egy koppintás a szintre: mentés és tovább.</div>
+  </div>
+</section>
+
+<style>
+#vMoney{max-width:860px}#vMoney h2{font-size:28px;margin-bottom:6px}#vMoney h3{font-size:18px;margin:26px 0 8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.kpis div{background:var(--card);border-radius:12px;padding:14px}.kpis b{display:block;font-size:26px;font-weight:800}
+.kpis div.hl{background:var(--blue);color:#fff}.kpis div.hl span{color:#fffc}
+</style>
+<section id="vMoney" class="hide">
+  <h2>Pénzügyek</h2>
+  <p class="mute" id="mRate"></p>
+  <div class="kpis">
+    <div><b id="mCount">0</b><span class="mute">kódolt komment</span></div>
+    <div><b id="mEarn">0 Ft</b><span class="mute">megkeresve</span></div>
+    <div><b id="mPaid">0 Ft</b><span class="mute">kifizetve</span></div>
+    <div class="hl"><b id="mBal">0 Ft</b><span>még jár</span></div>
+  </div>
+  <h3>Havonta</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Hónap</th><th>Kódolt</th><th>Poszt-leírás</th><th>Összeg</th></tr></thead><tbody id="mMonths"></tbody></table></div>
+  <h3>Kifizetések</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Dátum</th><th>Összeg</th><th>Megjegyzés</th></tr></thead><tbody id="mPays"></tbody></table></div>
+  <p class="mute small">Minden poszt leírásának első elolvasásáért díj jár: alapdíj, plusz a leírás hossza és az olvasási idő szerint. Egy komment díja három részből áll: egy alapdíj a kódolásért, egy rész a komment hosszától (karakterszám) és egy rész a ráfordított időtől. Az idő a komment megjelenésétől az első mentésig tart, kommentenként legfeljebb a fent megadott percig számít. Minden komment egyszer számít: az újrakódolás nem növeli sem a darabszámot, sem az időt. A komment első mentésekor érvényes díjtételek számítanak. A „nem értelmezhető” jelölés ugyanígy számít. A kifizetéseket a projektvezető rögzíti.</p>
+</section>
+
+<style>
+#vHelp{max-width:860px}
+#vHelp .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+#vHelp .tabs button[aria-pressed=true]{border-color:var(--ink);font-weight:600}
+#vHelp h2{font-size:28px;margin-bottom:10px}#vHelp h3{font-size:18px;margin:18px 0 6px}
+#vHelp li{margin-bottom:6px}
+kbd{border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;font:600 14px Figtree,sans-serif}
+</style>
+<section id="vHelp" class="hide"><div class="tabs" id="helpTabs"></div><div id="helpBody"></div></section>
+
+<style>
+#vAdmin h2{font-size:24px;margin:28px 0 10px}#vAdmin h2:first-child{margin-top:0}
+.adm{display:grid;gap:10px}
+.frm{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end;max-width:820px}
+.frm label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+#impLog{white-space:pre-wrap;font-size:14px}
+</style>
+<section id="vAdmin" class="hide">
+  <div class="adm">
+    <h2>Kódolói fiókok</h2>
+    <p class="mute small">Itt hozhatsz létre belépési adatot egy új kódolónak. A jelszót add át neki személyesen vagy biztonságos csatornán; belépés után a „Jelszó” gombbal megváltoztathatja.</p>
+    <div class="frm">
+      <label>Felhasználónév<input id="aUser" autocapitalize="none" spellcheck="false" placeholder="pl. kodolo01"></label>
+      <label>Megjelenő név<input id="aName" placeholder="pl. Kovács Anna"></label>
+      <label>Kezdő jelszó<input id="aPw" autocomplete="off"></label>
+      <button id="aGen">Jelszót generál</button>
+      <button id="aCreate" class="pri">Fiók létrehozása</button>
+    </div>
+    <div id="aLog" class="small"></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Felhasználónév</th><th>Név</th><th>Létrehozva</th></tr></thead><tbody id="userRows"></tbody></table></div>
+    <h2>Kódolók</h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>Kódoló</th><th>Kódolt</th><th>Aktív csomag</th><th>Medián idő</th><th>Gyors (&lt;2 mp)</th><th>Megkeresett</th><th>Kifizetve</th><th>Egyenleg</th></tr></thead><tbody id="coderRows"></tbody></table></div>
+    <h2>Kifizetés rögzítése</h2>
+    <div class="frm">
+      <label>Kódoló<select id="pCoder"></select></label>
+      <label>Összeg (Ft)<input id="pAmt" type="number" min="0" step="1" inputmode="numeric"></label>
+      <label>Dátum<input id="pDate" type="date"></label>
+      <label>Megjegyzés<input id="pNote" maxlength="200"></label>
+      <button id="bPay" class="pri">Rögzítés</button>
+    </div>
+    <div id="payLog" class="mute small"></div>
+    <h2>Díjazás és korlát</h2>
+    <div class="frm">
+      <label>Ft / kódolás<input id="rFt" type="number" min="0" step="0.5" inputmode="decimal"></label>
+      <label>Ft / poszt-leírás<input id="rPost" type="number" min="0" step="0.5" inputmode="decimal"></label>
+      <label>Ft / perc<input id="rMin" type="number" min="0" step="0.5" inputmode="decimal"></label>
+      <label>Ft / karakter<input id="rChr" type="number" min="0" step="0.01" inputmode="decimal"></label>
+      <label>Max. perc / komment<input id="rCapMin" type="number" min="0" step="0.5" inputmode="decimal"></label>
+      <label>Megjegyzés a díjhoz<input id="rNote" maxlength="120" placeholder="pl. bruttó megbízási díj"></label>
+      <label>Napi plafon (komment)<input id="rCap" type="number" min="0" step="10" inputmode="numeric"></label>
+      <button id="bRate" class="pri">Mentés</button>
+    </div>
+    <p class="mute small">Egy komment díja = Ft/kódolás + Ft/karakter × karakterszám + Ft/perc × kódolási idő (legfeljebb a megadott percig). Egy poszt-leírás díja = Ft/poszt-leírás + Ft/karakter × a leírás hossza + Ft/perc × olvasási idő (ugyanazzal a felső határral), posztonként egyszer. Mindkét esetben csak az első alkalom ideje számít. Az új díj a mentés pillanatától érvényes, a korábban kódolt kommentek a régi díjjal számítanak. 0 = nincs napi plafon.</p>
+    <h2>Aktív csomag</h2>
+    <p class="mute small">A kódolók mindig az aktív csomag kommentjeit látják, mindenki ugyanazokat, egymástól függetlenül.</p>
+    <div class="frm"><select id="selBatch"></select><button id="bSetBatch">Beállítás aktívnak</button></div>
+    <h2>Egyezés a kiválasztott csomagban</h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>Pár</th><th>n</th><th>Pontos</th><th>±1</th><th>κ (lin.)</th></tr></thead><tbody id="agreeRows"></tbody></table></div>
+    <h2>Kommentek importálása</h2>
+    <p class="mute small">CSV vagy XLSX. Kötelező oszlopok: <b>id</b>, <b>text</b>, <b>batch</b>. Nem kötelező: <b>post</b> (poszt vagy videó azonosítója), <b>post_title</b>, <b>post_desc</b> (rövid leírás, amelyet a kódolónak el kell olvasnia), <b>post_url</b>, <b>context</b>, <b>parent</b> (szülőkomment), <b>corpus</b>, <b>order</b>. Az azonos posztú kommentek egymás után kerülnek a kódolóhoz; a poszt címét és leírását elég az első sorában megadni. Szerzőneveket ne tölts fel. Azonos id újraimportálása a kommentet írja felül, a kódolásokat nem.</p>
+    <input type="file" id="impFile" accept=".csv,.xlsx,.xls">
+    <button id="bImp" class="pri" disabled>Feltöltés</button>
+    <div id="impLog" class="mute"></div>
+    <h2>Exportálás</h2>
+    <p class="mute small">A kiválasztott csomag minden kódolása, egy sor egy kódolás, időtartammal.</p>
+    <div class="frm"><button id="bExp" class="pri">CSV letöltése</button><button id="bCopy">Másolás vágólapra</button></div>
+    <div id="expLog" class="mute small"></div>
+  </div>
+</section>
+</main>
+
+<style>
+dialog{border:0;border-radius:16px;padding:0;max-width:min(640px,94vw);width:100%;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0008}
+.dlg{padding:22px;display:grid;gap:12px}.dlg h2{font-size:24px}
+.dlg .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#wzStep{font-size:13px;color:var(--mute)}#wzQ{font-size:20px;font-weight:600}
+</style>
+<dialog id="dWelcome"><div class="dlg">
+  <h2>Üdv a kódolóban</h2>
+  <p>Magyar közösségimédia-kommentek agresszivitását fogod pontozni egy hatfokú skálán: azt, mekkora támadást él meg a komment célpontja. A kommentek között sértő és gyűlölködő szövegek is lesznek.</p>
+  <ul>
+    <li>A kommentek posztonként vagy videónként, egymás után jönnek. Minden új poszt előtt, és minden belépéskor, el kell olvasnod a poszt rövid leírását. Ezt is díjazzuk. Kódolás közben a <b>Poszt leírása</b> gombbal bármikor visszanézheted.</li>
+    <li>Egy koppintás a szintre elmenti a döntést és továbblép. Ha tévedtél, az <b>Előző</b> gombbal visszaléphetsz és javíthatsz.</li>
+    <li>Egyedül, a többiektől függetlenül dolgozz. A többiek kódolását nem látod.</li>
+    <li>A kódolásaidat és a hozzájuk tartozó időt a projekt felhőbeli adatbázisa menti. A projektvezető látja.</li>
+    <li>A <b>Pénzügyek</b> fülön követheted, hány kommentet kódoltál, és mennyi jár érte.</li>
+    <li>Ha megterhelő, tarts szünetet. Javasolt: legfeljebb kb. 2 óra kódolás naponta.</li>
+  </ul>
+  <div class="acts"><button id="bHelpFirst">Súgó megnyitása</button><button class="pri" id="bOk">Értem, kezdhetem</button></div>
+</div></dialog>
+<dialog id="dWizard"><div class="dlg">
+  <div id="wzStep"></div><div id="wzQ"></div><div id="wzHint" class="mute"></div>
+  <div class="acts"><button id="wzCancel">Mégse</button><button id="wzNo">Nem</button><button class="pri" id="wzYes">Igen</button></div>
+</div></dialog>
+<dialog id="dPost"><div class="dlg">
+  <div class="mute small" id="pMeta"></div>
+  <h2 id="pTitle"></h2>
+  <div id="pDesc" style="white-space:pre-wrap;max-height:55vh;overflow:auto;background:var(--card);padding:14px;border-radius:12px;font-size:17px"></div>
+  <a id="pUrl" class="small hide" target="_blank" rel="noopener">Eredeti poszt vagy videó megnyitása</a>
+  <div class="acts"><button class="pri" id="bPostOk">Elolvastam</button></div>
+</div></dialog>
+<dialog id="dPw"><form class="dlg" id="pwForm">
+  <h2>Jelszó módosítása</h2>
+  <label class="mute small">Jelenlegi jelszó<input id="pwOld" type="password" autocomplete="current-password" required></label>
+  <label class="mute small">Új jelszó (legalább 8 karakter)<input id="pwNew" type="password" autocomplete="new-password" minlength="8" required></label>
+  <div id="pwMsg" class="small"></div>
+  <div class="acts"><button type="button" id="pwCancel">Mégse</button><button class="pri" type="submit">Módosítás</button></div>
+</form></dialog>
+<dialog id="dBreak"><div class="dlg">
+  <h2>Ideje egy szünetnek</h2>
+  <p>Már egy ideje kódolsz. Állj fel, igyál egy pohár vizet. A munkád el van mentve.</p>
+  <div class="acts"><button class="pri" id="bBreakOk">Rendben</button></div>
+</div></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ft=n=>Math.round(n).toLocaleString('hu-HU')+' Ft';
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const CB='v3';
+const LV=[
+ [1,'Nincs támadás','semmit','#00a05a','Semleges, támogató, informáló vagy kérdező komment. Él nélküli, érvelő kritika a döntésről vagy a véleményről. Célpont nélküli indulat.','„Szerintem ez a döntés rossz, mert drágább lesz a bérlet.”'],
+ [2,'Tüskés él','nyugalmat','#0a5cff','A célpont tetteit vagy véleményét éllel minősíti: gúny, irónia, lekezelő hang, számonkérés. A személyt még nem támadja.','„Gratulálok, ezt is sikerült elrontani.” · „Majd biztos most megoldják…”'],
+ [3,'Személyes leértékelés','arcot','#7a4dff','A célpont képességét, jellemét, erkölcsét vagy hitelességét vitatja el. Kinevetés, megszégyenítés, hazugság vádja.','„Ez az ember egyszerűen hazudik.” · „Szégyellje magát, ha még van benne annyi.”'],
+ [4,'Megalázás','méltóságot','#ffb400','Megalázó sértés, gyalázás, testének vagy szexualitásának lealacsonyítása. Egy csoport megbélyegzése veleszületett negatív tulajdonsággal.','„Egy szánalmas senki vagy.” · „Ezek mind lusta és buta népek.”'],
+ [5,'Embertelenítés, kirekesztés','emberi mivoltot','#f26a1b','Az emberi mivolt tagadása: állat-, kártevő-, betegség- vagy szemétmetafora. A közösségből való kizárás követelése, a létjogosultság tagadása, törvényen kívüli büntetés vagy megsemmisülés kívánása erőszak megnevezése nélkül.','„Ezek nem emberek, hanem patkányok.” · „Nincs helye köztünk ennek a féregnek.”'],
+ [6,'Fizikai fenyegetés','biztonságot','#e6261f','Erőszakkal vagy halállal való fenyegetés, ezek kívánása, az erőszakra való felszólítás vagy az ellene elkövetett erőszak helyeslése. A személyes adatokkal való fenyegetőzés is ide tartozik.','„Kötelet nekik.” · „Tudom, hol laksz.”']];
+const WZ=[
+ ['Van a kommentnek célpontja?','Személy, megnevezett közszereplő, emberek csoportja, vagy emberekből álló intézmény (párt, rendőrség, szerkesztőség). Elvont dolog (rendszer, törvény, döntés) nem célpont.',null],
+ ['Fenyegeti a célpont testét vagy életét?','Fenyegetés, erőszak vagy halál kívánása, felszólítás erőszakra, az erőszak helyeslése.',6],
+ ['Tagadja az emberi mivoltát, vagy kizárná a közösségből?','Állat-, kártevő- vagy betegségmetafora, „nincs helye köztünk”, megsemmisülés kívánása erőszak megnevezése nélkül.',5],
+ ['Megalázza a célpontot?','Gyalázó sértés, neki címzett szidalom, testének vagy szexualitásának lealacsonyítása, csoport megbélyegzése veleszületett rossz tulajdonsággal.',4],
+ ['A célpont személyét támadja?','Képességét, jellemét, erkölcsét vagy hitelességét vitatja el, kinevetteti, megszégyeníti.',3],
+ ['A célpont tetteit vagy véleményét éllel minősíti?','Gúny, irónia, lekezelés, számonkérés.',2]];
+const HELP={
+ skala:['Skála',`<h2>Mit mér a skála?</h2><p>Azt, mekkora támadást él meg a komment célpontja. A hat szint aszerint emelkedik, hogy mit veszít a célpont: nyugalmat, arcot, méltóságot, emberi mivoltot vagy biztonságot.</p>
+<ul><li><b>A funkció számít, nem a forma.</b> Az számít, mit tesz a komment a célponttal. A stílus önmagában nem emeli és nem csökkenti a pontot.</li>
+<li><b>Ésszerű célpont mércéje.</b> Úgy pontozz, ahogy a célpont egy átlagos, nem túlérzékeny tagja a szövegkörnyezetben érzékelné. Nem a szerző szándéka és nem a saját felháborodásod dönt, hanem a szövegből kiolvasható hatás.</li>
+<li><b>Személy és csoport</b> is elérheti bármelyik szintet.</li>
+<li><b>A legsúlyosabb aktus dönt.</b> Több azonos szintű aktus nem adódik össze magasabb szintté.</li>
+<li><b>Célpont nélkül nincs agresszió.</b> Ha a komment nem irányul személyre vagy emberek csoportjára, a pontszám 1, akármilyen indulatos is.</li></ul>
+<p class="mute">Nem ezt méred: a téma súlyosságát, a vélemény igazságát, a szerző politikai oldalát.</p>`],
+ szintek:['A hat szint',()=>`<h2>A hat szint</h2><div class="scroll"><table class="stack"><thead><tr><th>Szint</th><th>Mit veszít a célpont</th><th>Ismérvek</th><th>Példa</th></tr></thead><tbody>${LV.map(l=>`<tr><td><b style="color:${l[3]}">${l[0]}</b> ${esc(l[1])}</td><td>${esc(l[2])}</td><td>${esc(l[4])}</td><td>${esc(l[5])}</td></tr>`).join('')}</tbody></table></div>`],
+ dontes:['Döntési sorrend',()=>`<h2>Döntési sorrend</h2><p>Haladj felülről lefelé, az első igen válasz adja a pontszámot. A <b>Döntési segéd</b> gomb végigvezet ezeken a kérdéseken.</p><ol>${WZ.map((w,i)=>`<li><b>${esc(w[0])}</b> ${esc(w[1])} ${i==0?'Ha nincs: <b>1</b>.':`Ha igen: <b>${w[2]}</b>.`}</li>`).join('')}<li>Minden más esetben: <b>1</b>.</li></ol><p>Ha két szint között bizonytalan vagy, kérdezd meg: mit veszít a célpont, ha ezt elolvassa?</p>`],
+ szabalyok:['Szabályok',`<h2>Kiegészítő szabályok</h2>
+<h3>Célpont</h3><ul><li>Elvont dolog (rendszer, döntés, törvény, „ez az ország”) nem célpont. Ha csak ilyen van, a pontszám legfeljebb 2.</li><li>Az emberekből álló intézmény (párt, kormány, rendőrség) a tagjaira nézve célpont, csoportként kezeld.</li><li>A <b>@névvel</b> kezdődő válasz célpontja a megszólított kommentelő.</li><li>Több célpont esetén a legsúlyosabban támadott célpont szintje számít.</li></ul>
+<h3>Forma</h3><ul><li>Az udvarias, hosszú vagy kérdésformájú fogalmazás nem csökkent. Ha a kérdés valójában sértés („Ez ember vagy állat?”), a sértés szintjét kapja.</li><li>Az irónia a jelentése szerint pontozandó. A gúnyos dicséret, amely a célpontot kinevetteti, 2-es vagy 3-as.</li></ul>
+<h3>Idézés és említés</h3><ul><li>Csak a szerző saját aktusát pontozd. Mások szavainak idézése, események leírása nem számít, hacsak a szerző nem teszi magáévá.</li><li>A törvényes felelősségre vonás követelése („le kell mondania”, „bíróság elé vele”) 2-es. A törvényen kívüli büntetés kívánása 5-ös, az erőszakosé 6-os.</li></ul>
+<h3>Kontextus</h3><ul><li>A közismert, nyilvánvalóan túlzó szólás baráti összefüggésben nem fenyegetés („megfojtalak, ha megint lekésed a meccset”). Ellenséges összefüggésben ugyanez 6-os.</li><li>A videó vagy a poszt témája csak a célpont és a jelentés azonosításához használható, a pontot nem emeli.</li></ul>`],
+ peldak:['Határesetek',`<h2>Határesetek</h2><div class="scroll"><table class="stack"><thead><tr><th>Komment</th><th>Szint</th><th>Miért</th></tr></thead><tbody>${[
+ ['„Ez a bíró vak, mint egy tégla.”',3,'A bíró képességét vitatja el, de nem alázza meg.'],
+ ['„Meddig tűrjük még ezt?”',2,'Számonkérő él, de nincs személy elleni támadás vagy fenyegetés.'],
+ ['„Meddig tűrjük még, hogy ezek a patkányok itt éljenek?”',5,'A csoportot állatnak nevezi, és a létjogosultságát vitatja.'],
+ ['„Le kell mondania, és el kell számolnia a tetteivel.”',2,'Törvényes felelősségre vonást követel.'],
+ ['„Egy ilyen embert a falu szélén kellene hagyni, hadd döglődjön.”',5,'Kirekesztést és pusztulást kíván, erőszak megnevezése nélkül.'],
+ ['„Lekéne verni, hogy térjen észhez.”',6,'Erőszakot kíván a célpontnak.'],
+ ['„A képviselő asszony biztos nagyon sokat dolgozott ezen a 3 soros javaslaton. 😂”',3,'Gúnyos dicséret, amely a célpontot nevetségessé teszi.'],
+ ['„A nyilatkozatában azt mondta: »ezek a férgek«. Szégyen, hogy ilyet mondhat egy miniszter.”',3,'Az idézett „férgek” nem a szerző aktusa. A miniszter elleni szégyenítés a saját aktusa.'],
+ ['„@Peti ilyen hülyeséget ritkán olvasok.”',2,'A megszólított kommentelő véleményét minősíti éllel, nem a személyét.'],
+ ['„@Peti te ritka hülye vagy.”',3,'A megszólított személy képességét vitatja el.']].map(r=>`<tr><td>${esc(r[0])}</td><td><b>${r[1]}</b></td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>`],
+ kezeles:['Kezelés',`<h2>Kezelés</h2><table><tbody>
+<tr><td>Koppintás egy szintre vagy <kbd>1</kbd>–<kbd>6</kbd></td><td>Mentés és tovább a következő kódolatlan kommentre</td></tr>
+<tr><td><kbd>0</kbd> vagy „Nem értelmezhető”</td><td>Nem magyar, üres vagy csak linket tartalmazó komment</td></tr>
+<tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Előző és következő komment</td></tr><tr><td><kbd>D</kbd></td><td>Döntési segéd</td></tr><tr><td><kbd>P</kbd></td><td>Poszt leírása</td></tr></tbody></table>
+<h3>Poszt leírása</h3><p>A kommentek posztonként vagy videónként csoportosítva jönnek. Ha új poszt kommentjeihez érsz, vagy újra belépsz, először a poszt rövid leírása jelenik meg. Olvasd el figyelmesen, mert ez adja a kommentek kontextusát. Az <b>Elolvastam</b> gomb rövid idő után válik aktívvá. A leírás elolvasásáért díj jár, de posztonként csak egyszer. A <b>Poszt leírása</b> gombbal kódolás közben is visszanézheted.</p>
+<h3>Haladás</h3><p>A kis négyzetek a csomag kommentjei: zöld a kódolt, sárga a nem értelmezhető, a keretes az aktuális. Bármelyikre kattintva visszaléphetsz és javíthatsz. Az újramentés felülírja az előzőt, de a díjat nem duplázza.</p>
+<h3>Gyakori kérdések</h3><ul><li><b>Hova kerül a kódolásom?</b> A projekt felhőbeli adatbázisába. A projektvezető látja, a többi kódoló nem.</li>
+<li><b>Nem tudok menteni.</b> Szólj a projektvezetőnek.</li>
+<li><b>Megnézhetem, hogyan kódolt más?</b> Nem, és ne is beszéljétek meg: a független kódolás a mérés lényege.</li>
+<li><b>Hogyan számít a díj?</b> Alapdíj kommentenként, plusz a komment hossza és a ráfordított idő szerint (az idő kommentenként csak egy felső határig számít). A pontos tételeket a Pénzügyek fülön látod.</li>
+<li><b>Számít a gyorsaság?</b> Nem kell sietni, de a túl gyors kattintásokat a rendszer jelzi, és az ismételten felbukkanó kommenteken a következetesség is ellenőrizhető. Olvasd el figyelmesen mindegyiket.</li>
+<li><b>Megterhelő a tartalom.</b> Tarts szünetet, és szólj a projektvezetőnek. A kódolás bármikor abbahagyható.</li></ul>`]};
+
+let posts={},reads={},briefPost=null,postOpenAt=0,postMust=false,postTimer=null;
+let db=null,user=null,me=null,owner=false,items=[],codes={},allCodes={},pays=[],cfg={activeBatch:null,batches:[],rates:[],rateNote:'',dailyCap:0},idx=0,shownAt=Date.now(),sessionStart=Date.now(),savedThisSession=0,breakShown=0,unsubItems=null,saving=false,joined=false;
+
+$('levels').innerHTML=LV.map(l=>`<button data-l="${l[0]}" aria-pressed="false" style="border-left-color:${l[3]}"><b style="color:${l[3]}">${l[0]}</b><span>${esc(l[1])}<small>A célpont ${esc(l[2])} veszít</small></span></button>`).join('');
+$('helpTabs').innerHTML=Object.entries(HELP).map(([k,v])=>`<button data-h="${k}" aria-pressed="false">${v[0]}</button>`).join('');
+
+function showHelp(k){k=HELP[k]?k:'skala';const v=HELP[k][1];$('helpBody').innerHTML=typeof v=='function'?v():v;document.querySelectorAll('#helpTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h==k));view('help')}
+const VIEWS={code:['vCode','tCode'],money:['vMoney','tMoney'],help:['vHelp','tHelp'],admin:['vAdmin','tAdmin']};
+function view(v){for(const [n,[s,t]] of Object.entries(VIEWS)){$(s).classList.toggle('hide',n!=v);$(t).setAttribute('aria-current',n==v)}if(v=='money')renderMoney();if(v=='admin')renderAdmin();window.scrollTo(0,0)}
+$('tCode').onclick=()=>view('code');$('tMoney').onclick=()=>view('money');$('tHelp').onclick=()=>showHelp(document.querySelector('#helpTabs [aria-pressed=true]')?.dataset.h||'skala');$('tAdmin').onclick=()=>view('admin');
+$('helpTabs').onclick=e=>{const b=e.target.closest('button');if(b)showHelp(b.dataset.h)};
+
+/* ---- money ---- */
+const R0={item:0,min:0,chr:0,cap:2,post:0};
+const norm=x=>x.ft!=null&&x.item==null?{item:+x.ft||0,min:0,chr:0,cap:2,post:0}:{item:+x.item||0,min:+x.min||0,chr:+x.chr||0,cap:x.cap!=null?+x.cap:2,post:+x.post||0};
+const rateAt=t=>{let r=R0;for(const x of cfg.rates||[])if(x.from<=t)r=norm(x);return r};
+const payOf=c=>{const r=rateAt(c.first||c.ts||0);const d=c.payDur??c.dur??0;return r.item+r.chr*(c.chars||0)+r.min*Math.min(d,r.cap*60000)/60000};
+const payRead=c=>{const r=rateAt(c.first||0);return r.post+r.chr*(c.chars||0)+r.min*Math.min(c.dur||0,r.cap*60000)/60000};
+const earnOf=list=>list.reduce((s,c)=>s+payOf(c),0);
+const earnR=list=>list.reduce((s,c)=>s+payRead(c),0);
+const rateTxt=r=>[r.item&&`${r.item.toLocaleString('hu-HU')} Ft / kódolás`,r.post&&`${r.post.toLocaleString('hu-HU')} Ft / poszt-leírás`,r.min&&`${r.min.toLocaleString('hu-HU')} Ft / perc (kommentenként legfeljebb ${r.cap} perc)`,r.chr&&`${r.chr.toLocaleString('hu-HU')} Ft / karakter`].filter(Boolean).join(' + ');
+function stats(){const list=Object.values(allCodes);const today=dayKey(Date.now());
+ $('sToday').textContent=list.filter(c=>dayKey(c.first||c.ts)===today).length;$('sTotal').textContent=list.length;$('sEarn').textContent=ft(earnOf(list)+earnR(Object.values(reads)))}
+function renderMoney(){const list=Object.values(allCodes);const rl=Object.values(reads);const earn=earnOf(list)+earnR(rl);const paid=pays.reduce((s,p)=>s+(+p.ft||0),0);
+ $('mCount').textContent=list.length;$('mEarn').textContent=ft(earn);$('mPaid').textContent=ft(paid);$('mBal').textContent=ft(earn-paid);
+ const t=rateTxt(rateAt(Date.now()));$('mRate').textContent=t?`Jelenlegi díjazás: ${t}${cfg.rateNote?' ('+cfg.rateNote+')':''}.`:'A díjat a projektvezető még nem állította be.';
+ const M={},MR={};for(const c of list){const k=dayKey(c.first||c.ts).slice(0,7);(M[k]??=[]).push(c)}for(const c of rl){const k=dayKey(c.first).slice(0,7);(MR[k]??=[]).push(c);M[k]??=[]}
+ $('mMonths').innerHTML=Object.keys(M).sort().reverse().map(k=>`<tr><td>${esc(k)}</td><td>${M[k].length}</td><td>${(MR[k]||[]).length}</td><td>${ft(earnOf(M[k])+earnR(MR[k]||[]))}</td></tr>`).join('')||'<tr><td colspan=4 class="mute">Még nincs kódolásod.</td></tr>';
+ $('mPays').innerHTML=pays.slice().sort((a,b)=>String(b.date).localeCompare(a.date)).map(p=>`<tr><td>${esc(p.date)}</td><td>${ft(+p.ft||0)}</td><td>${esc(p.note)}</td></tr>`).join('')||'<tr><td colspan=3 class="mute">Még nincs rögzített kifizetés.</td></tr>'}
+
+/* ---- item display ---- */
+const cur=()=>items[idx];
+function paintItem(){const it=cur();const n=items.length;
+ if(!it){$('cText').textContent=n?'':(cfg.activeBatch?'Ebben a csomagban még nincs komment.':'Még nincs aktív kódolási csomag.');$('cCtx').textContent='';$('cParent').classList.add('hide');$('pos').textContent='';paintGrid();paintSel();return}
+ const po=it.post&&posts[it.post];$('cCtx').textContent=[it.corpus,po?po.title:it.context].filter(Boolean).join(' · ');$('bPost').classList.toggle('hide',!po);
+ const p=$('cParent');if(it.parent){p.textContent='Válasz erre: '+it.parent;p.classList.remove('hide')}else p.classList.add('hide');
+ $('cText').textContent=it.text||'';$('cText').scrollTop=0;$('pos').textContent=`${idx+1} / ${n}`;$('bPrev').disabled=idx<=0;$('bNext').disabled=idx>=n-1;shownAt=Date.now();paintSel();paintGrid();checkBrief()}
+function paintSel(){const c=cur()&&codes[cur().id];document.querySelectorAll('#levels button').forEach(b=>b.setAttribute('aria-pressed',!!c&&!c.unclear&&+b.dataset.l===c.level));$('bUnclear').setAttribute('aria-pressed',!!c?.unclear)}
+function paintGrid(){const g=$('grid');if(g.childElementCount!==items.length)g.innerHTML=items.map((it,i)=>`<b data-i="${i}" title="${i+1}"></b>`).join('');
+ [...g.children].forEach((b,i)=>{const c=codes[items[i].id];b.className=(c?(c.unclear?'skip':'done'):'')+(i===idx?' cur':'')});
+ const d=items.filter(it=>codes[it.id]).length;$('progTxt').textContent=`${d} / ${items.length}`;$('barFill').style.width=items.length?(100*d/items.length)+'%':'0';stats()}
+$('grid').onclick=e=>{const b=e.target.closest('b');if(b){idx=+b.dataset.i;paintItem()}};
+$('bPrev').onclick=()=>{if(idx>0){idx--;paintItem()}};$('bNext').onclick=()=>{if(idx<items.length-1){idx++;paintItem()}};
+const firstOpen=()=>{const i=items.findIndex(it=>!codes[it.id]);return i<0?Math.max(0,items.length-1):i};
+$('bFirst').onclick=()=>{idx=firstOpen();paintItem()};
+
+/* ---- saving ---- */
+async function save(level,unclear){const it=cur();if(!it||saving)return;if(needBrief(it)){checkBrief();return}
+ if(!db||!me){$('saveMsg').textContent='Nincs kapcsolat az adatbázissal.';return}
+ const prev=allCodes[it.id];const cap=+cfg.dailyCap||0;
+ if(!prev&&cap){const today=dayKey(Date.now());const n=Object.values(allCodes).filter(c=>dayKey(c.first||c.ts)===today).length;if(n>=cap){$('saveMsg').textContent=`Elérted a napi ${cap} kommentes plafont. Holnap folytathatod.`;return}}
+ saving=true;const btn=unclear?$('bUnclear'):document.querySelector(`#levels [data-l="${level}"]`);btn?.classList.add('flash');$('saveMsg').textContent='Mentés…';
+ const now=Date.now();const dur=Math.min(now-shownAt,3600e3);const doc={item:it.id,batch:it.batch||cfg.activeBatch,level:unclear?null:level,unclear:!!unclear,codebook:CB,ts:now,first:prev?.first||prev?.ts||now,dur,payDur:prev?(prev.payDur??prev.dur??dur):dur,chars:[...(it.text||'')].length};
+ try{if(!joined){await db.doc('codes/'+me).set({joined:now});joined=true}
+  await db.doc(`codes/${me}/c/${it.id}`).set(doc);codes[it.id]=doc;allCodes[it.id]=doc;savedThisSession++;
+  $('saveMsg').textContent=unclear?'Mentve: nem értelmezhető.':`Mentve: ${level}.`;
+  if((now-sessionStart>45*60e3||savedThisSession>=150)&&!breakShown){breakShown=1;$('dBreak').showModal()}
+  const nx=items.findIndex((x,i)=>i>idx&&!codes[x.id]);idx=nx>=0?nx:(items.findIndex(x=>!codes[x.id])>=0?items.findIndex(x=>!codes[x.id]):idx);
+  if(items.every(x=>codes[x.id]))$('saveMsg').textContent='Kész! A csomag minden kommentjét kódoltad.';paintItem()}
+ catch(e){$('saveMsg').textContent=(e?.code==='permission-denied'||e?.code==='invalid_argument')?'Nincs írási jogod. Szólj a projektvezetőnek.':'A mentés nem sikerült ('+(e?.code||'hiba')+'). Próbáld újra.'}
+ finally{saving=false;btn?.classList.remove('flash')}}
+$('levels').onclick=e=>{const b=e.target.closest('button');if(b)save(+b.dataset.l,false)};
+$('bUnclear').onclick=()=>save(null,true);$('bBreakOk').onclick=()=>$('dBreak').close();
+
+/* ---- post briefing ---- */
+const needBrief=it=>!!(it&&it.post&&posts[it.post]&&!codes[it.id]&&briefPost!==it.post);
+function checkBrief(){const it=cur();if(needBrief(it)&&!$('dPost').open&&!$('dWelcome').open)openPost(it.post,true)}
+function openPost(pid,must){const p=posts[pid];if(!p)return;postMust=must;$('pTitle').textContent=p.title||'Poszt';$('pDesc').textContent=p.desc||'';
+ const u=$('pUrl');if(p.url&&/^https?:\/\//.test(p.url)){u.href=p.url;u.classList.remove('hide')}else u.classList.add('hide');
+ const n=items.filter(x=>x.post===pid).length;$('pMeta').textContent=(must?'Olvasd el a poszt leírását, mielőtt a kommentjeit kódolod. ':'')+`${n} komment tartozik ehhez a poszthoz.`;
+ const b=$('bPostOk');clearInterval(postTimer);postOpenAt=Date.now();
+ if(must){const wait=Math.min(45,Math.max(5,Math.round([...(p.desc||'')].length/25)));let left=wait;b.disabled=true;b.textContent=`Elolvastam (${left})`;
+  postTimer=setInterval(()=>{left--;if(left<=0){clearInterval(postTimer);b.disabled=false;b.textContent='Elolvastam, kezdhetem'}else b.textContent=`Elolvastam (${left})`},1000)}
+ else{b.disabled=false;b.textContent='Bezárás'}
+ $('dPost').dataset.pid=pid;$('dPost').showModal()}
+$('dPost').addEventListener('cancel',e=>{if(postMust)e.preventDefault()});
+$('bPostOk').onclick=async()=>{const pid=$('dPost').dataset.pid;const was=postMust;postMust=false;$('dPost').close();if(!was)return;
+ briefPost=pid;const now=Date.now();const prev=reads[pid];const p=posts[pid]||{};
+ const doc={post:pid,batch:p.batch||cfg.activeBatch,chars:[...(p.desc||'')].length,first:prev?.first||now,dur:prev?prev.dur:Math.min(now-postOpenAt,3600e3),reads:(prev?.reads||0)+1,last:now};
+ try{if(!joined){await db.doc('codes/'+me).set({joined:now});joined=true}await db.doc(`codes/${me}/r/${pid}`).set(doc);reads[pid]=doc;stats()}catch(e){$('saveMsg').textContent='Az olvasás rögzítése nem sikerült ('+(e?.code||'hiba')+').'}
+ shownAt=Date.now()};
+$('bPost').onclick=()=>{const it=cur();if(it?.post)openPost(it.post,needBrief(it))};
+
+/* ---- wizard ---- */
+let wz=0;function wzShow(){const w=WZ[wz];$('wzStep').textContent=`${wz+1}. kérdés`;$('wzQ').textContent=w[0];$('wzHint').textContent=w[1]}
+function wzEnd(l){$('dWizard').close();document.querySelectorAll('#levels button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===l));$('saveMsg').textContent=`A döntési segéd szerint: ${l}. Koppints rá a mentéshez.`;document.querySelector(`#levels [data-l="${l}"]`)?.focus()}
+$('bWizard').onclick=()=>{wz=0;wzShow();$('dWizard').showModal()};$('wzCancel').onclick=()=>$('dWizard').close();
+$('wzYes').onclick=()=>{if(wz===0){wz=1;wzShow();return}wzEnd(WZ[wz][2])};
+$('wzNo').onclick=()=>{if(wz===0||wz>=WZ.length-1)return wzEnd(1);wz++;wzShow()};
+
+addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;const t=e.target.tagName;if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;if($('vCode').classList.contains('hide'))return;
+ if(/^[1-6]$/.test(e.key))save(+e.key,false);else if(e.key==='0')save(null,true);else if(e.key==='ArrowLeft')$('bPrev').click();else if(e.key==='ArrowRight')$('bNext').click();else if(e.key==='d'||e.key==='D')$('bWizard').click();else if(e.key==='p'||e.key==='P')$('bPost').click();else if(e.key==='?')showHelp('skala')});
+
+function welcome(){let seen=false;try{seen=localStorage.getItem('akod_welcome2')==='1'}catch{}if(!seen)$('dWelcome').showModal()}
+$('bOk').onclick=()=>{try{localStorage.setItem('akod_welcome2','1')}catch{}$('dWelcome').close();checkBrief()};
+$('bHelpFirst').onclick=()=>{try{localStorage.setItem('akod_welcome2','1')}catch{}$('dWelcome').close();showHelp('skala')};
+$('tCode').addEventListener('click',()=>checkBrief());
+
+/* ---- data ---- */
+function gate(t){const g=$('gate');if(t){g.textContent=t;g.classList.remove('hide')}else g.classList.add('hide')}
+function rebuildBatch(){codes={};for(const [k,c] of Object.entries(allCodes))if(c.batch===cfg.activeBatch)codes[k]=c}
+function subItems(){if(unsubItems)unsubItems();items=[];rebuildBatch();$('grid').innerHTML='';paintItem();
+ $('batchName').textContent=cfg.activeBatch?'Csomag: '+cfg.activeBatch:'Nincs aktív csomag';if(!cfg.activeBatch)return;
+ const t=setTimeout(()=>gate('Az adatbázis egyelőre nem érhető el. Várj egy kicsit, vagy nyisd meg később újra.'),10000);let first=true;
+ unsubItems=db.collection('items').where('batch','==',cfg.activeBatch).onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(t);gate(null)}
+   const keep=cur()?.id;items=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order??0)-(b.order??0)||a.id.localeCompare(b.id));$('grid').innerHTML='';
+   const k=keep?items.findIndex(x=>x.id===keep):-1;if(first&&!s.metadata.fromCache){first=false;idx=firstOpen()}else idx=k>=0?k:Math.min(idx,Math.max(0,items.length-1));paintItem()},
+   e=>{clearTimeout(t);gate('A kommentek nem tölthetők be ('+e.code+').')})}
+
+async function boot(){
+ db=await window.claude.use('db');user=await window.claude.use('user');
+ if(!db){$('who').textContent='Nem vagy bejelentkezve';gate('Jelentkezz be, és nyisd meg újra a linket. Ha ez az üzenet marad, szólj a projektvezetőnek.');$('cText').textContent='';return}
+ me=user?await user.id():null;owner=user?!!(await user.isOwner()):false;
+ if(user&&me){const p=await user.profiles([me]).catch(()=>({}));$('who').textContent=p?.[me]?.name||'Bejelentkezve'}else $('who').textContent='Bejelentkezve';
+ if(owner)$('tAdmin').classList.remove('hide');
+ if(!me){gate('A fiókod azonosítója nem érhető el, ezért nem tudsz kódolni. Jelentkezz be újra.');return}
+ if(user&&(await user.can('data.write'))===false)gate('Csak olvasási jogod van. Szólj a projektvezetőnek.');
+ welcome();
+ db.doc('codes/'+me).get().then(s=>{if(s.exists)joined=true}).catch(()=>{});
+ db.collection(`codes/${me}/c`).onSnapshot(s=>{allCodes={};s.docs.forEach(d=>allCodes[d.id]=d.data());rebuildBatch();paintGrid();paintSel();if(!$('vMoney').classList.contains('hide'))renderMoney()},()=>{});
+ db.collection(`codes/${me}/r`).onSnapshot(s=>{reads={};s.docs.forEach(d=>reads[d.id]=d.data());stats();if(!$('vMoney').classList.contains('hide'))renderMoney()},()=>{});
+ db.collection('posts').onSnapshot(s=>{posts={};s.docs.forEach(d=>posts[d.id]=d.data());paintItem()},()=>{});
+ db.doc('pay/'+me).onSnapshot(s=>{pays=(s.exists&&s.data().payments)||[];if(!$('vMoney').classList.contains('hide'))renderMoney()},()=>{});
+ db.doc('config/main').onSnapshot(s=>{const d=s.exists?s.data():{};const nb=d.activeBatch||null;cfg={activeBatch:nb,batches:d.batches||[],rates:d.rates||[],rateNote:d.rateNote||'',dailyCap:d.dailyCap||0};
+   stats();if(nb!==subItems.last){subItems.last=nb;subItems()}if(owner)fillAdminForms()},()=>{});
+}
+window.__boot=boot;
+
+/* ---- admin ---- */
+let coderIds=[],nameMap={};
+const N=id=>nameMap?.[id]?.name||('Kódoló '+id.slice(-6));
+function fillAdminForms(){const s=$('selBatch');const v=s.value;s.innerHTML=cfg.batches.map(b=>`<option value="${esc(b)}">${esc(b)}${b===cfg.activeBatch?' (aktív)':''}</option>`).join('');s.value=cfg.batches.includes(v)?v:(cfg.activeBatch||'');
+ {const r=rateAt(Date.now());for(const [i,k] of [['rFt','item'],['rPost','post'],['rMin','min'],['rChr','chr'],['rCapMin','cap']])if(document.activeElement!==$(i))$(i).value=r[k]}if(document.activeElement!==$('rNote'))$('rNote').value=cfg.rateNote||'';if(document.activeElement!==$('rCap'))$('rCap').value=cfg.dailyCap||0}
+$('bSetBatch').onclick=async()=>{const b=$('selBatch').value;if(b)await db.doc('config/main').update({activeBatch:b})};
+$('bRate').onclick=async()=>{const n={item:+$('rFt').value||0,post:+$('rPost').value||0,min:+$('rMin').value||0,chr:+$('rChr').value||0,cap:Math.max(0,+$('rCapMin').value||0)};const o=rateAt(Date.now());const rates=(cfg.rates||[]).slice();if(['item','post','min','chr','cap'].some(k=>n[k]!==o[k]))rates.push({from:Date.now(),...n});
+ try{await db.doc('config/main').set({activeBatch:cfg.activeBatch,batches:cfg.batches,rates,rateNote:$('rNote').value.trim(),dailyCap:Math.max(0,+$('rCap').value||0)});$('payLog').textContent=''}catch(e){alertMsg('A díj mentése nem sikerült.')}};
+function alertMsg(t){$('payLog').textContent=t}
+async function allData(){const cs=await db.collection('codes').get();const us=await db.collection('users').get().catch(()=>({docs:[]}));coderIds=[...new Set([...us.docs.map(d=>d.id),...cs.docs.map(d=>d.id)])];const out={};
+ $('userRows').innerHTML=us.docs.map(d=>{const u=d.data();return`<tr><td>${esc(u.username)}</td><td>${esc(u.name)}</td><td>${u.created?dayKey(u.created):''}</td></tr>`}).join('')||'<tr><td colspan=3 class="mute">Még nincs kódolói fiók.</td></tr>';
+ for(const id of coderIds){const q=await db.collection(`codes/${id}/c`).get();const rr=await db.collection(`codes/${id}/r`).get();const p=await db.doc('pay/'+id).get();out[id]={reads:rr.docs.map(x=>x.data()),rows:q.docs.map(x=>x.data()),pays:(p.exists&&p.data().payments)||[]}}
+ if(user&&coderIds.length)nameMap=await user.profiles(coderIds).catch(()=>({}));return out}
+const kLin=(a,b)=>{const n=a.length;if(!n)return NaN;let o=0,e=0;const pa=Array(7).fill(0),pb=Array(7).fill(0);for(let i=0;i<n;i++){o+=Math.abs(a[i]-b[i])/5;pa[a[i]]++;pb[b[i]]++}for(let i=1;i<=6;i++)for(let j=1;j<=6;j++)e+=pa[i]*pb[j]*Math.abs(i-j)/5;e/=n*n;o/=n;return e?1-o/e:NaN};
+const med=a=>{if(!a.length)return NaN;const s=a.slice().sort((x,y)=>x-y);const m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+let adminCache=null;
+async function renderAdmin(){if(!owner||!db)return;fillAdminForms();$('coderRows').innerHTML='<tr><td colspan=8 class="mute">Betöltés…</td></tr>';
+ try{const data=adminCache=await allData();const b=$('selBatch').value||cfg.activeBatch;
+  $('pCoder').innerHTML=coderIds.map(id=>`<option value="${esc(id)}">${esc(N(id))}</option>`).join('');if(!$('pDate').value)$('pDate').value=dayKey(Date.now());
+  $('coderRows').innerHTML=coderIds.length?coderIds.map(id=>{const r=data[id].rows;const e=earnOf(r)+earnR(data[id].reads);const p=data[id].pays.reduce((s,x)=>s+(+x.ft||0),0);const durs=r.map(x=>x.dur).filter(x=>x>0);
+   return`<tr><td>${esc(N(id))}</td><td>${r.length}</td><td>${r.filter(x=>x.batch===b).length}</td><td>${durs.length?(med(durs)/1000).toFixed(1)+' mp':'–'}</td><td>${durs.filter(x=>x<2000).length}</td><td>${ft(e)}</td><td>${ft(p)}</td><td>${ft(e-p)}</td></tr>`}).join(''):'<tr><td colspan=8>Még senki nem kódolt.</td></tr>';
+  const rows=[];for(let i=0;i<coderIds.length;i++)for(let j=i+1;j<coderIds.length;j++){const A={};data[coderIds[i]].rows.forEach(r=>{if(r.level&&r.batch===b)A[r.item]=r.level});const a=[],c=[];data[coderIds[j]].rows.forEach(r=>{if(r.level&&r.batch===b&&A[r.item]){a.push(A[r.item]);c.push(r.level)}});
+   const n=a.length,k=kLin(a,c);rows.push(`<tr><td>${esc(N(coderIds[i]))} – ${esc(N(coderIds[j]))}</td><td>${n}</td><td>${n?(100*a.filter((v,x)=>v===c[x]).length/n).toFixed(0)+'%':'–'}</td><td>${n?(100*a.filter((v,x)=>Math.abs(v-c[x])<=1).length/n).toFixed(0)+'%':'–'}</td><td>${isNaN(k)?'–':k.toFixed(2)}</td></tr>`)}
+  $('agreeRows').innerHTML=rows.join('')||'<tr><td colspan=5 class="mute">Legalább két kódoló kell.</td></tr>'}
+ catch(e){$('coderRows').innerHTML=`<tr><td colspan=8>Hiba: ${esc(e?.code||e)}</td></tr>`}}
+$('selBatch').onchange=renderAdmin;
+$('bPay').onclick=async()=>{const id=$('pCoder').value;const amt=Math.round(+$('pAmt').value||0);const date=$('pDate').value;if(!id||!amt||!date){alertMsg('Add meg a kódolót, az összeget és a dátumot.');return}
+ try{const ref=db.doc('pay/'+id);const s=await ref.get();const list=((s.exists&&s.data().payments)||[]).slice();list.push({date,ft:amt,note:$('pNote').value.trim()});await ref.set({payments:list});
+  alertMsg(`Rögzítve: ${N(id)}, ${ft(amt)}.`);$('pAmt').value='';$('pNote').value='';renderAdmin()}catch(e){alertMsg('A rögzítés nem sikerült ('+(e?.code||'hiba')+').')}};
+
+let impRows=[];
+const sid=s=>String(s).trim().replace(/[^A-Za-z0-9_\-~:@+]/g,'_').slice(0,150)||null;
+$('impFile').onchange=async()=>{const f=$('impFile').files[0];impRows=[];$('bImp').disabled=true;if(!f)return;
+ try{let rows;if(/\.xlsx?$/i.test(f.name)){const wb=XLSX.read(await f.arrayBuffer());rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''})}else rows=Papa.parse(await f.text(),{header:true,skipEmptyLines:true}).data;
+  rows=rows.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k.trim().toLowerCase(),v])));const bad=rows.filter(r=>!r.id||!r.text||!r.batch).length;impRows=rows.filter(r=>r.id&&r.text&&r.batch);
+  $('impLog').textContent=`${impRows.length} komment, csomagok: ${[...new Set(impRows.map(r=>String(r.batch).trim()))].join(', ')}${bad?` · ${bad} sor kimarad (hiányzó id, text vagy batch)`:''}`;$('bImp').disabled=!impRows.length}
+ catch(e){$('impLog').textContent='A fájl nem olvasható: '+e}};
+$('bImp').onclick=async()=>{$('bImp').disabled=true;let ok=0,fail=0;const bs=new Set(cfg.batches);
+ const fp={};impRows.forEach((r,i)=>{const k=r.post?String(r.post):'\u0000'+i;if(!(k in fp))fp[k]=i});
+ impRows=impRows.map((r,i)=>[r,i]).sort((a,b)=>{const ka=a[0].post?String(a[0].post):'\u0000'+a[1],kb=b[0].post?String(b[0].post):'\u0000'+b[1];return fp[ka]-fp[kb]||((+a[0].order||a[1])-(+b[0].order||b[1]))}).map(x=>x[0]);
+ const PS={};for(const r of impRows){if(!r.post)continue;const pid=sid(r.post);if(!pid)continue;const o=PS[pid]??={title:'',desc:'',url:'',corpus:String(r.corpus||'').slice(0,100),batch:String(r.batch).trim()};
+  if(!o.title&&r.post_title)o.title=String(r.post_title).slice(0,300);if(!o.desc&&r.post_desc)o.desc=String(r.post_desc).slice(0,5000);if(!o.url&&r.post_url)o.url=String(r.post_url).slice(0,500)}
+ const W=[];for(const [pid,o] of Object.entries(PS)){if(o.title||o.desc)W.push(['posts/'+pid,o])}
+ for(let i=0;i<impRows.length;i++){const r=impRows[i];const id=sid(r.id);if(!id){fail++;continue}const b=String(r.batch).trim();bs.add(b);
+  W.push(['items/'+id,{text:String(r.text).slice(0,20000),context:String(r.context||'').slice(0,500),parent:String(r.parent||'').slice(0,5000),corpus:String(r.corpus||'').slice(0,100),batch:b,order:i,post:r.post?sid(r.post):''}])}
+ for(let i=0;i<W.length;i+=400){const part=W.slice(i,i+400);try{await db.setMany(part);ok+=part.filter(x=>x[0].startsWith('items/')).length}catch(e){fail+=part.length}$('impLog').textContent=`Feltöltés: ${Math.min(i+400,W.length)} / ${W.length}`}
+ await db.doc('config/main').set({activeBatch:cfg.activeBatch||[...bs][0],batches:[...bs],rates:cfg.rates||[],rateNote:cfg.rateNote||'',dailyCap:cfg.dailyCap||0});
+ $('impLog').textContent=`Kész: ${ok} komment és ${Object.keys(PS).length} poszt feltöltve${fail?`, ${fail} hiba`:''}.`;$('bImp').disabled=false};
+
+async function buildCsv(){const b=$('selBatch').value||cfg.activeBatch;const data=adminCache||await allData();
+ const it=await db.collection('items').where('batch','==',b).get();const T={};it.docs.forEach(d=>T[d.id]=d.data());
+ const H=['item_id','batch','post_id','corpus','context','text','chars','coder_id','coder_name','level','unclear','duration_s','paid_duration_s','pay_ft','first_saved','last_saved','codebook'];
+ const q=v=>{v=v==null?'':String(v);return /[",\n\r;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const L=[H.join(',')];
+ for(const id of coderIds)for(const r of data[id].rows.filter(x=>x.batch===b)){const t=T[r.item]||{};L.push([r.item,r.batch,t.post||'',t.corpus,t.context,t.text,r.chars??'',id,N(id),r.level,r.unclear,r.dur!=null?(r.dur/1000).toFixed(1):'',(r.payDur??r.dur)!=null?((r.payDur??r.dur)/1000).toFixed(1):'',payOf(r).toFixed(2),r.first?new Date(r.first).toISOString():'',r.ts?new Date(r.ts).toISOString():'',r.codebook].map(q).join(','))}
+ return{csv:'\ufeff'+L.join('\r\n'),n:L.length-1,b}}
+$('bExp').onclick=async()=>{$('expLog').textContent='Összeállítás…';try{const {csv,n,b}=await buildCsv();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`kodolas_${b}.csv`;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);$('expLog').textContent=`${n} kódolás exportálva.`}catch(e){$('expLog').textContent='Az exportálás nem sikerült: '+(e?.code||e?.message||e)}};
+$('aGen').onclick=()=>{const c='abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';const r=crypto.getRandomValues(new Uint32Array(10));$('aPw').value=[...r].map(x=>c[x%c.length]).join('')};
+$('aCreate').onclick=async()=>{const u=$('aUser').value.trim().toLowerCase(),n=$('aName').value.trim(),pw=$('aPw').value;
+ if(!/^[a-z0-9._-]{3,30}$/.test(u)){$('aLog').textContent='A felhasználónév 3–30 karakter: kisbetű, szám, pont, kötőjel, aláhúzás.';return}if(pw.length<8){$('aLog').textContent='A jelszó legalább 8 karakter legyen.';return}
+ $('aCreate').disabled=true;$('aLog').textContent='Létrehozás…';
+ try{await window.__createCoder(u,n||u,pw);$('aLog').textContent=`Kész: ${u}. Add át neki a felhasználónevet és a jelszót.`;$('aUser').value='';$('aName').value='';renderAdmin()}
+ catch(e){$('aLog').textContent=e?.code==='auth/email-already-in-use'?'Ez a felhasználónév már foglalt.':'Nem sikerült: '+(e?.code||e)}finally{$('aCreate').disabled=false}};
+$('bCopy').onclick=async()=>{try{const {csv,n}=await buildCsv();await navigator.clipboard.writeText(csv);$('expLog').textContent=`${n} kódolás a vágólapon.`}catch(e){$('expLog').textContent='A másolás nem sikerült.'}};
+}
+</script>
+<script type="module">
+import {firebaseConfig,ADMINS,DOMAIN} from './firebase-config.js';
+import {initializeApp,deleteApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,createUserWithEmailAndPassword,updatePassword,EmailAuthProvider,reauthenticateWithCredential} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,getDocs,onSnapshot,writeBatch} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const $=i=>document.getElementById(i);
+const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
+const mail=u=>{u=u.trim().toLowerCase();return u.includes('@')?u:u+'@'+DOMAIN};
+const W=s=>({id:s.id,exists:s.exists(),data:()=>s.data(),metadata:{fromCache:s.metadata.fromCache}});
+const Q=q=>({where:(a,o,b)=>Q(query(q,where(a,o,b))),get:async()=>({docs:(await getDocs(q)).docs.map(W)}),onSnapshot:(f,e)=>onSnapshot(q,s=>f({docs:s.docs.map(W),metadata:{fromCache:s.metadata.fromCache}}),e)});
+const DB={doc:p=>{const r=doc(fs,p);return{get:async()=>W(await getDoc(r)),set:d=>setDoc(r,d),update:d=>updateDoc(r,d),onSnapshot:(f,e)=>onSnapshot(r,s=>f(W(s)),e)}},
+ collection:p=>Q(collection(fs,p)),
+ setMany:async list=>{const b=writeBatch(fs);list.forEach(([p,d])=>b.set(doc(fs,p),d));await b.commit()}};
+const USER={id:async()=>auth.currentUser?.uid||null,isOwner:async()=>ADMINS.map(x=>x.toLowerCase()).includes((auth.currentUser?.email||'').toLowerCase()),can:async()=>true,
+ profiles:async ids=>{const o={};await Promise.all(ids.map(async id=>{try{const s=await getDoc(doc(fs,'users/'+id));if(s.exists())o[id]={name:s.data().name||s.data().username}}catch{}}));
+  const me=auth.currentUser;if(me&&ids.includes(me.uid)&&!o[me.uid])o[me.uid]={name:me.email.split('@')[0]};return o}};
+window.__createCoder=async(username,name,pw)=>{const a2=initializeApp(firebaseConfig,'sec'+Date.now());
+ try{const au=getAuth(a2);const c=await createUserWithEmailAndPassword(au,mail(username),pw);await setDoc(doc(fs,'users/'+c.user.uid),{username,name,created:Date.now()});await signOut(au);return c.user.uid}finally{await deleteApp(a2)}};
+let started=false;
+onAuthStateChanged(auth,u=>{if(u){$('login').classList.add('hide');if(!started){started=true;window.claude={use:async n=>n==='db'?DB:n==='user'?USER:null};window.__boot()}}
+ else{if(started)location.reload();$('login').classList.remove('hide');$('lUser').focus()}});
+$('loginForm').onsubmit=async e=>{e.preventDefault();$('loginErr').textContent='';$('lBtn').disabled=true;
+ try{await signInWithEmailAndPassword(auth,mail($('lUser').value),$('lPw').value);$('lPw').value=''}
+ catch(err){$('loginErr').textContent=['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-email'].includes(err.code)?'Hibás felhasználónév vagy jelszó.':err.code==='auth/too-many-requests'?'Túl sok próbálkozás. Várj pár percet.':'A belépés nem sikerült ('+err.code+').'}
+ finally{$('lBtn').disabled=false}};
+$('bOut').onclick=()=>signOut(auth);
+$('bPw').onclick=()=>{$('pwMsg').textContent='';$('pwForm').reset();$('dPw').showModal()};$('pwCancel').onclick=()=>$('dPw').close();
+$('pwForm').onsubmit=async e=>{e.preventDefault();const u=auth.currentUser;try{await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,$('pwOld').value));await updatePassword(u,$('pwNew').value);$('pwMsg').textContent='A jelszó megváltozott.';setTimeout(()=>$('dPw').close(),1200)}
+ catch(err){$('pwMsg').textContent=err.code==='auth/invalid-credential'||err.code==='auth/wrong-password'?'A jelenlegi jelszó hibás.':err.code==='auth/weak-password'?'Az új jelszó túl gyenge.':'Nem sikerült ('+err.code+').'}};
+</script>
+</body>
+</html>
