@@ -211,18 +211,18 @@ dialog::backdrop{background:#0008}
 .dlg .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #wzStep{font-size:13px;color:var(--mute)}#wzQ{font-size:20px;font-weight:600}
 </style>
+<style>
+#dWelcome{max-width:min(860px,96vw)}#dWelcome .dlg{max-height:90vh;grid-template-rows:auto minmax(0,1fr) auto}
+#instrBody{overflow:auto;padding-right:6px;outline:none}#instrBody h2{font-size:22px;margin:22px 0 8px}#instrBody h3{font-size:17px;margin:14px 0 4px}
+.where{background:var(--card);border-left:6px solid var(--blue);padding:10px 14px;border-radius:10px}
+#tHelp.pulse{animation:pulse 1s ease-in-out 4}@keyframes pulse{50%{background:var(--blue);color:#fff;border-color:var(--blue)}}
+</style>
 <dialog id="dWelcome"><div class="dlg">
-  <h2>Üdv a kódolóban</h2>
-  <p>Magyar közösségimédia-kommentek agresszivitását fogod pontozni egy hatfokú skálán: azt, mekkora támadást él meg a komment célpontja. A kommentek között sértő és gyűlölködő szövegek is lesznek.</p>
-  <ul>
-    <li>A kommentek posztonként vagy videónként, egymás után jönnek. Minden új poszt előtt, és minden belépéskor, el kell olvasnod a poszt rövid leírását. Ezt is díjazzuk. Kódolás közben a <b>Poszt leírása</b> gombbal bármikor visszanézheted.</li>
-    <li>Egy koppintás a szintre elmenti a döntést és továbblép. Ha tévedtél, az <b>Előző</b> gombbal visszaléphetsz és javíthatsz.</li>
-    <li>Egyedül, a többiektől függetlenül dolgozz. A többiek kódolását nem látod.</li>
-    <li>A kódolásaidat és a hozzájuk tartozó időt a projekt felhőbeli adatbázisa menti. A projektvezető látja.</li>
-    <li>A <b>Pénzügyek</b> fülön követheted, hány kommentet kódoltál, és mennyi jár érte.</li>
-    <li>Ha megterhelő, tarts szünetet. Javasolt: legfeljebb kb. 2 óra kódolás naponta.</li>
-  </ul>
-  <div class="acts"><button id="bHelpFirst">Súgó megnyitása</button><button class="pri" id="bOk">Értem, kezdhetem</button></div>
+  <div><h2>Üdv a kódolóban! Kódolási utasítás</h2>
+  <p class="where small">Az utasítás teljes szövegét később bármikor megtalálod a fejléc <b>Súgó</b> fülén (vagy a <kbd>?</kbd> billentyűvel). Kódolás közben a <b>Döntési segéd</b> gomb (<kbd>D</kbd>) végigvezet a döntési sorrenden.</p></div>
+  <div id="instrBody"></div>
+  <div><label class="small" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="instrChk" style="width:auto" disabled> Elolvastam és megértettem a kódolási utasítást.</label>
+  <div class="acts"><span id="instrHint" class="mute small" style="margin-right:auto">Görgess végig az utasításon.</span><button class="pri" id="bOk" disabled>Kezdhetem</button></div></div>
 </div></dialog>
 <dialog id="dWizard"><div class="dlg">
   <div id="wzStep"></div><div id="wzQ"></div><div id="wzHint" class="mute"></div>
@@ -303,6 +303,7 @@ const HELP={
 <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Előző és következő komment</td></tr><tr><td><kbd>D</kbd></td><td>Döntési segéd</td></tr><tr><td><kbd>P</kbd></td><td>Poszt leírása</td></tr></tbody></table>
 <h3>Poszt leírása</h3><p>A kommentek posztonként vagy videónként csoportosítva jönnek. Ha új poszt kommentjeihez érsz, vagy újra belépsz, először a poszt rövid leírása jelenik meg. Olvasd el figyelmesen, mert ez adja a kommentek kontextusát. Az <b>Elolvastam</b> gomb rövid idő után válik aktívvá. A leírás elolvasásáért díj jár, de posztonként csak egyszer. A <b>Poszt leírása</b> gombbal kódolás közben is visszanézheted.</p>
 <h3>Haladás</h3><p>A kis négyzetek a csomag kommentjei: zöld a kódolt, sárga a nem értelmezhető, a keretes az aktuális. Bármelyikre kattintva visszaléphetsz és javíthatsz. Az újramentés felülírja az előzőt, de a díjat nem duplázza.</p>
+<p><button id="bReInstr" onclick="window.__reInstr&&window.__reInstr()">A teljes kódolási utasítás megnyitása egyben</button></p>
 <h3>Gyakori kérdések</h3><ul><li><b>Hova kerül a kódolásom?</b> A projekt felhőbeli adatbázisába. A projektvezető látja, a többi kódoló nem.</li>
 <li><b>Nem tudok menteni.</b> Szólj a projektvezetőnek.</li>
 <li><b>Megnézhetem, hogyan kódolt más?</b> Nem, és ne is beszéljétek meg: a független kódolás a mérés lényege.</li>
@@ -363,7 +364,7 @@ async function save(level,unclear){const it=cur();if(!it||saving)return;if(needB
  if(!prev&&cap){const today=dayKey(Date.now());const n=Object.values(allCodes).filter(c=>dayKey(c.first||c.ts)===today).length;if(n>=cap){$('saveMsg').textContent=`Elérted a napi ${cap} kommentes plafont. Holnap folytathatod.`;return}}
  saving=true;const btn=unclear?$('bUnclear'):document.querySelector(`#levels [data-l="${level}"]`);btn?.classList.add('flash');$('saveMsg').textContent='Mentés…';
  const now=Date.now();const dur=Math.min(now-shownAt,3600e3);const doc={item:it.id,batch:it.batch||cfg.activeBatch,level:unclear?null:level,unclear:!!unclear,codebook:CB,ts:now,first:prev?.first||prev?.ts||now,dur,payDur:prev?(prev.payDur??prev.dur??dur):dur,chars:[...(it.text||'')].length};
- try{if(!joined){await db.doc('codes/'+me).set({joined:now});joined=true}
+ try{if(!joined){await db.doc('codes/'+me).set({joined:now},{merge:true});joined=true}
   await db.doc(`codes/${me}/c/${it.id}`).set(doc);codes[it.id]=doc;allCodes[it.id]=doc;savedThisSession++;
   $('saveMsg').textContent=unclear?'Mentve: nem értelmezhető.':`Mentve: ${level}.`;
   if((now-sessionStart>45*60e3||savedThisSession>=150)&&!breakShown){breakShown=1;$('dBreak').showModal()}
@@ -389,7 +390,7 @@ $('dPost').addEventListener('cancel',e=>{if(postMust)e.preventDefault()});
 $('bPostOk').onclick=async()=>{const pid=$('dPost').dataset.pid;const was=postMust;postMust=false;$('dPost').close();if(!was)return;
  briefPost=pid;const now=Date.now();const prev=reads[pid];const p=posts[pid]||{};
  const doc={post:pid,batch:p.batch||cfg.activeBatch,chars:[...(p.desc||'')].length,first:prev?.first||now,dur:prev?prev.dur:Math.min(now-postOpenAt,3600e3),reads:(prev?.reads||0)+1,last:now};
- try{if(!joined){await db.doc('codes/'+me).set({joined:now});joined=true}await db.doc(`codes/${me}/r/${pid}`).set(doc);reads[pid]=doc;stats()}catch(e){$('saveMsg').textContent='Az olvasás rögzítése nem sikerült ('+(e?.code||'hiba')+').'}
+ try{if(!joined){await db.doc('codes/'+me).set({joined:now},{merge:true});joined=true}await db.doc(`codes/${me}/r/${pid}`).set(doc);reads[pid]=doc;stats()}catch(e){$('saveMsg').textContent='Az olvasás rögzítése nem sikerült ('+(e?.code||'hiba')+').'}
  shownAt=Date.now()};
 $('bPost').onclick=()=>{const it=cur();if(it?.post)openPost(it.post,needBrief(it))};
 
@@ -403,9 +404,29 @@ $('wzNo').onclick=()=>{if(wz===0||wz>=WZ.length-1)return wzEnd(1);wz++;wzShow()}
 addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;const t=e.target.tagName;if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;if($('vCode').classList.contains('hide'))return;
  if(/^[1-6]$/.test(e.key))save(+e.key,false);else if(e.key==='0')save(null,true);else if(e.key==='ArrowLeft')$('bPrev').click();else if(e.key==='ArrowRight')$('bNext').click();else if(e.key==='d'||e.key==='D')$('bWizard').click();else if(e.key==='p'||e.key==='P')$('bPost').click();else if(e.key==='?')showHelp('skala')});
 
-function welcome(){let seen=false;try{seen=localStorage.getItem('akod_welcome2')==='1'}catch{}if(!seen)$('dWelcome').showModal()}
-$('bOk').onclick=()=>{try{localStorage.setItem('akod_welcome2','1')}catch{}$('dWelcome').close();checkBrief()};
-$('bHelpFirst').onclick=()=>{try{localStorage.setItem('akod_welcome2','1')}catch{}$('dWelcome').close();showHelp('skala')};
+const INSTR_V='v3-2026-12';let instrOpenAt=0;
+const HOWTO=`<h2>Hogyan működik a kódoló?</h2><p>Magyar közösségimédia-kommentek agresszivitását fogod pontozni egy hatfokú skálán: azt, mekkora támadást él meg a komment célpontja. A kommentek között sértő és gyűlölködő szövegek is lesznek.</p><ul>
+<li>A kommentek posztonként vagy videónként jönnek. Minden új poszt előtt, és minden belépéskor, el kell olvasnod a poszt rövid leírását; ezt is díjazzuk. Kódolás közben a <b>Poszt leírása</b> gombbal (<kbd>P</kbd>) bármikor visszanézheted.</li>
+<li>Egy koppintás a szintre (vagy az <kbd>1</kbd>–<kbd>6</kbd> billentyű) elmenti a döntést és továbblép. Ha tévedtél, az <b>Előző</b> gombbal visszaléphetsz és javíthatsz.</li>
+<li>Egyedül, a többiektől függetlenül dolgozz, és ne beszéljétek meg a kommenteket. A többiek kódolását nem látod.</li>
+<li>A kódolásaidat és a hozzájuk tartozó időt a projekt adatbázisa menti, a projektvezető látja. A <b>Pénzügyek</b> fülön követheted, mennyit kódoltál és mennyi jár érte.</li>
+<li>Dolgozz 45 perces blokkokban, utána tarts 15 perc szünetet. Ha a tartalom megterhelő, állj meg, és szólj a projektvezetőnek.</li></ul>`;
+function welcome(force){db.doc('codes/'+me).get().then(s=>{const d=s.exists?s.data():{};if(force||d.instr?.v!==INSTR_V)openInstr()}).catch(()=>{})}
+let instrVol=false;
+function openInstr(vol){instrVol=!!vol;const H=k=>{const v=HELP[k][1];return typeof v=='function'?v():v};
+ $('instrBody').innerHTML=HOWTO+H('skala')+H('szintek')+H('dontes')+H('szabalyok')+H('peldak');
+ $('instrChk').checked=false;$('instrChk').disabled=true;$('bOk').disabled=true;$('instrHint').textContent='Görgess végig az utasításon.';instrOpenAt=Date.now();
+ if(vol){$('instrChk').checked=true;$('instrChk').disabled=true;$('bOk').disabled=false;$('bOk').textContent='Bezárás';$('instrHint').textContent=''}else $('bOk').textContent='Kezdhetem';
+ $('dWelcome').showModal();$('instrBody').scrollTop=0;if(!vol)setTimeout(instrScroll,300)}
+function instrScroll(){if(instrVol)return;const b=$('instrBody');if(b.scrollTop+b.clientHeight>=b.scrollHeight-30&&Date.now()-instrOpenAt>20000){$('instrChk').disabled=false;$('instrHint').textContent=''}
+ else if(b.scrollTop+b.clientHeight>=b.scrollHeight-30)$('instrHint').textContent='Szánj rá egy kis időt, pár másodperc múlva jelölheted.'}
+$('instrBody').addEventListener('scroll',instrScroll);setInterval(()=>{if($('dWelcome').open&&$('instrChk').disabled)instrScroll()},2000);
+$('instrChk').onchange=()=>{$('bOk').disabled=!$('instrChk').checked};
+$('dWelcome').addEventListener('cancel',e=>{if(!instrVol)e.preventDefault()});
+window.__reInstr=()=>openInstr(true);
+$('bOk').onclick=async()=>{const now=Date.now();$('dWelcome').close();if(instrVol)return;
+ try{await db.doc('codes/'+me).set({joined:now,instr:{v:INSTR_V,ts:now,dur:now-instrOpenAt}},{merge:true});joined=true}catch(e){}
+ const t=$('tHelp');t.classList.add('pulse');setTimeout(()=>t.classList.remove('pulse'),4500);checkBrief()};
 $('tCode').addEventListener('click',()=>checkBrief());
 
 /* ---- data ---- */
@@ -513,7 +534,7 @@ const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
 const mail=u=>{u=u.trim().toLowerCase();return u.includes('@')?u:u+'@'+DOMAIN};
 const W=s=>({id:s.id,exists:s.exists(),data:()=>s.data(),metadata:{fromCache:s.metadata.fromCache}});
 const Q=q=>({where:(a,o,b)=>Q(query(q,where(a,o,b))),get:async()=>({docs:(await getDocs(q)).docs.map(W)}),onSnapshot:(f,e)=>onSnapshot(q,s=>f({docs:s.docs.map(W),metadata:{fromCache:s.metadata.fromCache}}),e)});
-const DB={doc:p=>{const r=doc(fs,p);return{get:async()=>W(await getDoc(r)),set:d=>setDoc(r,d),update:d=>updateDoc(r,d),onSnapshot:(f,e)=>onSnapshot(r,s=>f(W(s)),e)}},
+const DB={doc:p=>{const r=doc(fs,p);return{get:async()=>W(await getDoc(r)),set:(d,o)=>o?setDoc(r,d,o):setDoc(r,d),update:d=>updateDoc(r,d),onSnapshot:(f,e)=>onSnapshot(r,s=>f(W(s)),e)}},
  collection:p=>Q(collection(fs,p)),
  setMany:async list=>{const b=writeBatch(fs);list.forEach(([p,d])=>b.set(doc(fs,p),d));await b.commit()}};
 const USER={id:async()=>auth.currentUser?.uid||null,isOwner:async()=>ADMINS.map(x=>x.toLowerCase()).includes((auth.currentUser?.email||'').toLowerCase()),can:async()=>true,
