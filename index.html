@@ -406,7 +406,7 @@ async function save(level,unclear){const it=cur();if(!it||saving)return;if(needB
   if(it.key!=null&&it.key!=='')showFeedback(it,unclear?0:level);
   if((now-sessionStart>45*60e3||savedThisSession>=150)&&!breakShown){breakShown=1;$('dBreak').showModal()}
   const nx=items.findIndex((x,i)=>i>idx&&!codes[x.id]);idx=nx>=0?nx:(items.findIndex(x=>!codes[x.id])>=0?items.findIndex(x=>!codes[x.id]):idx);
-  if(items.every(x=>codes[x.id]))$('saveMsg').textContent='Kész! A csomag minden kommentjét kódoltad.';paintItem()}
+  const done=items.every(x=>codes[x.id]);if(done)$('saveMsg').textContent='Kész! A csomag minden kommentjét kódoltad.';paintItem();if(done&&!prev){if($('dFb').open)pendingNext=true;else nextBatch()}}
  catch(e){$('saveMsg').textContent=(e?.code==='permission-denied'||e?.code==='invalid_argument')?'Nincs írási jogod. Szólj a projektvezetőnek.':'A mentés nem sikerült ('+(e?.code||'hiba')+'). Próbáld újra.'}
  finally{saving=false;btn?.classList.remove('flash')}}
 /* ---- kétlépéses választás: kiválasztás, majd mentés (Enter / ✓ / újabb koppintás) ---- */
@@ -432,10 +432,11 @@ function showFeedback(it,ans){const k=+it.key;const ok=ans===k;const near=!ok&&a
  $('fbYou').textContent='A te válaszod: '+lvName(ans);$('fbKey').textContent='Helyes válasz: '+lvName(k);
  $('fbWhy').textContent=it.expl||'';if(!$('dFb').open)$('dFb').showModal();setTimeout(()=>$('bFbOk').focus(),50)}
 $('bFbOk').onclick=()=>$('dFb').close();
+$('dFb').addEventListener('close',()=>{if(pendingNext){pendingNext=false;nextBatch()}else checkBrief()});
 
 /* ---- post briefing ---- */
 const needBrief=it=>!!(it&&it.post&&posts[it.post]&&!codes[it.id]&&briefPost!==it.post);
-function checkBrief(){const it=cur();if(needBrief(it)&&!$('dPost').open&&!$('dWelcome').open)openPost(it.post,true)}
+function checkBrief(){const it=cur();if($('dFb')?.open)return;if(needBrief(it)&&!$('dPost').open&&!$('dWelcome').open)openPost(it.post,true)}
 function openPost(pid,must){const p=posts[pid];if(!p)return;postMust=must;$('pTitle').textContent=p.title||'Poszt';$('pDesc').textContent=p.desc||'';
  const u=$('pUrl');if(p.url&&/^https?:\/\//.test(p.url)){u.href=p.url;u.classList.remove('hide')}else u.classList.add('hide');
  const n=items.filter(x=>x.post===pid).length;$('pMeta').textContent=(must?'Olvasd el a poszt leírását, mielőtt a kommentjeit kódolod. ':'')+`${n} komment tartozik ehhez a poszthoz.`;
@@ -517,6 +518,13 @@ async function boot(){
    cfg.activeBatch=pickBatch();stats();paintBatchSel();if(cfg.activeBatch!==subItems.last){subItems.last=cfg.activeBatch;subItems()}if(owner)fillAdminForms()},()=>{});
 }
 /* ---- több aktív csomag: mindig csak a kiválasztottat töltjük be ---- */
+let pendingNext=false;
+/* kész csomag után a következő, még be nem fejezett aktív csomag */
+function nextBatch(){const a=cfg.active||[];if(a.length<2)return;const i=a.indexOf(cfg.activeBatch);
+ const order=[...a.slice(i+1),...a.slice(0,Math.max(0,i))].filter(b=>b!==cfg.activeBatch);
+ const nb=order.find(b=>cfg.sizes[b]&&doneIn(b)<cfg.sizes[b])||order.find(b=>!cfg.sizes[b]);
+ if(!nb){$('saveMsg').textContent='Kész! Minden aktív csomagot végigkódoltál. Köszönjük!';return}
+ $('saveMsg').textContent=`Kész a csomag. Továbblépés a következőre: ${nb}…`;setTimeout(()=>{switchBatch(nb);$('saveMsg').textContent=`Új csomag: ${nb}.`},1200)}
 function lsCur(){try{return localStorage.getItem('ak_cur_'+me)}catch(e){return null}}
 function doneIn(b){let n=0;for(const c of Object.values(allCodes))if(c.batch===b)n++;return n}
 function pickBatch(){const a=cfg.active;if(!a.length)return null;
