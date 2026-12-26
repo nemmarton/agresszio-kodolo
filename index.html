@@ -215,7 +215,7 @@ kbd{border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;paddi
     <h2>Egyezés a kiválasztott csomagban</h2>
     <div class="scroll"><table class="stack"><thead><tr><th>Pár</th><th>n</th><th>Pontos</th><th>±1</th><th>κ (lin.)</th></tr></thead><tbody id="agreeRows"></tbody></table></div>
     <h2>Kommentek importálása</h2>
-    <p class="mute small">CSV vagy XLSX. Kötelező oszlopok: <b>id</b>, <b>text</b>, <b>batch</b>. Nem kötelező: <b>post</b> (poszt vagy videó azonosítója), <b>post_title</b>, <b>post_desc</b> (rövid leírás, amelyet a kódolónak el kell olvasnia), <b>post_url</b>, <b>context</b>, <b>parent</b> (szülőkomment), <b>corpus</b>, <b>order</b>. Az azonos posztú kommentek egymás után kerülnek a kódolóhoz; a poszt címét és leírását elég az első sorában megadni. Szerzőneveket ne tölts fel. Azonos id újraimportálása a kommentet írja felül, a kódolásokat nem.</p>
+    <p class="mute small">CSV vagy XLSX. Kötelező oszlopok: <b>id</b>, <b>text</b>, <b>batch</b>. Nem kötelező: <b>post</b> (poszt vagy videó azonosítója), <b>post_title</b>, <b>post_desc</b> (rövid leírás, amelyet a kódolónak el kell olvasnia), <b>post_url</b>, <b>context</b>, <b>parent</b> (szülőkomment), <b>corpus</b>, <b>order</b>. Az azonos posztú kommentek egymás után kerülnek a kódolóhoz; a poszt címét és leírását elég az első sorában megadni. Szerzőneveket ne tölts fel. Azonos id újraimportálása a kommentet írja felül, a kódolásokat nem. Gyakorló csomaghoz: <b>key</b> (helyes szint 1–6, vagy 0 = nem értelmezhető) és <b>expl</b> (indoklás); ilyenkor a kódoló minden válasza után látja a helyes szintet és az indoklást.</p>
     <input type="file" id="impFile" accept=".csv,.xlsx,.xls" multiple>
     <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="impAct" checked> Az importált csomagok legyenek aktívak</label>
     <button id="bImp" class="pri" disabled>Feltöltés</button>
@@ -266,6 +266,14 @@ dialog::backdrop{background:#0008}
   <div id="pwMsg" class="small"></div>
   <div class="acts"><button type="button" id="pwCancel">Mégse</button><button class="pri" type="submit">Módosítás</button></div>
 </form></dialog>
+<dialog id="dFb"><div class="dlg">
+  <h2 id="fbHead">Visszajelzés</h2>
+  <p id="fbYou"></p>
+  <p id="fbKey" style="font-weight:700"></p>
+  <p id="fbWhy"></p>
+  <p class="mute small">Gyakorló komment: a visszajelzés csak a tanulást segíti, a válaszod mentve van, és később az <b>Előző</b> gombbal visszanézheted.</p>
+  <div class="acts"><button class="pri" id="bFbOk" autofocus>Tovább (Enter)</button></div>
+</div></dialog>
 <dialog id="dBreak"><div class="dlg">
   <h2>Ideje egy szünetnek</h2>
   <p>Már egy ideje kódolsz. Állj fel, igyál egy pohár vizet. A munkád el van mentve.</p>
@@ -395,6 +403,7 @@ async function save(level,unclear){const it=cur();if(!it||saving)return;if(needB
  try{if(!joined){await db.doc('codes/'+me).set({joined:now},{merge:true});joined=true}
   await db.doc(`codes/${me}/c/${it.id}`).set(doc);codes[it.id]=doc;allCodes[it.id]=doc;savedThisSession++;
   $('saveMsg').textContent=unclear?'Mentve: nem értelmezhető.':`Mentve: ${level}.`;
+  if(it.key!=null&&it.key!=='')showFeedback(it,unclear?0:level);
   if((now-sessionStart>45*60e3||savedThisSession>=150)&&!breakShown){breakShown=1;$('dBreak').showModal()}
   const nx=items.findIndex((x,i)=>i>idx&&!codes[x.id]);idx=nx>=0?nx:(items.findIndex(x=>!codes[x.id])>=0?items.findIndex(x=>!codes[x.id]):idx);
   if(items.every(x=>codes[x.id]))$('saveMsg').textContent='Kész! A csomag minden kommentjét kódoltad.';paintItem()}
@@ -415,6 +424,14 @@ $('mbar').innerHTML=LV.map(l=>`<button data-l="${l[0]}" style="border-color:${l[
 $('mbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='mOk')confirmPick();else setPick(+b.dataset.l)};
 {let x0=null,y0=null;const card=$('cText').parentElement;card.addEventListener('touchstart',e=>{if(e.touches.length===1){x0=e.touches[0].clientX;y0=e.touches[0].clientY}},{passive:true});
  card.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0];const dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)){clearPick();(dx<0?$('bNext'):$('bPrev')).click()}},{passive:true})}$('bBreakOk').onclick=()=>$('dBreak').close();
+/* ---- gyakorló kommentek: helyes válasz és indoklás minden válasz után ---- */
+const lvName=v=>v===0?'nem értelmezhető':(()=>{const l=LV.find(x=>x[0]===v);return l?`${v} – ${l[1]}`:String(v)})();
+function showFeedback(it,ans){const k=+it.key;const ok=ans===k;const near=!ok&&ans>0&&k>0&&Math.abs(ans-k)===1;
+ $('fbHead').textContent=ok?'✓ Helyes!':(near?'Majdnem – egy szinttel mellé':'✗ Nem ez a helyes szint');
+ $('fbHead').style.color=ok?'#00a05a':(near?'#d08a00':'#d23');
+ $('fbYou').textContent='A te válaszod: '+lvName(ans);$('fbKey').textContent='Helyes válasz: '+lvName(k);
+ $('fbWhy').textContent=it.expl||'';if(!$('dFb').open)$('dFb').showModal();setTimeout(()=>$('bFbOk').focus(),50)}
+$('bFbOk').onclick=()=>$('dFb').close();
 
 /* ---- post briefing ---- */
 const needBrief=it=>!!(it&&it.post&&posts[it.post]&&!codes[it.id]&&briefPost!==it.post);
@@ -574,7 +591,7 @@ $('bImp').onclick=async()=>{$('bImp').disabled=true;let ok=0,fail=0;const bs=new
   if(!o.title&&r.post_title)o.title=String(r.post_title).slice(0,300);if(!o.desc&&r.post_desc)o.desc=String(r.post_desc).slice(0,5000);if(!o.url&&r.post_url)o.url=String(r.post_url).slice(0,500)}
  const W=[];for(const [pid,o] of Object.entries(PS)){if(o.title||o.desc)W.push(['posts/'+pid,o])}
  for(let i=0;i<impRows.length;i++){const r=impRows[i];const id=sid(r.id);if(!id){fail++;continue}const b=String(r.batch).trim();bs.add(b);
-  W.push(['items/'+id,{text:String(r.text).slice(0,20000),context:String(r.context||'').slice(0,500),parent:String(r.parent||'').slice(0,5000),corpus:String(r.corpus||'').slice(0,100),batch:b,order:i,post:r.post?sid(r.post):''}])}
+  W.push(['items/'+id,{text:String(r.text).slice(0,20000),context:String(r.context||'').slice(0,500),parent:String(r.parent||'').slice(0,5000),corpus:String(r.corpus||'').slice(0,100),batch:b,order:i,post:r.post?sid(r.post):'',...(String(r.key??'').trim()!==''?{key:+r.key,expl:String(r.expl||'').slice(0,3000)}:{})}])}
  for(let i=0;i<W.length;i+=400){const part=W.slice(i,i+400);try{await db.setMany(part);ok+=part.filter(x=>x[0].startsWith('items/')).length}catch(e){fail+=part.length}$('impLog').textContent=`Feltöltés: ${Math.min(i+400,W.length)} / ${W.length}`}
  const cnt={};for(const r of impRows){const b=String(r.batch).trim();cnt[b]=(cnt[b]||0)+1}const sz={...cfg.sizes};for(const [b,n] of Object.entries(cnt))sz[b]=Math.max(sz[b]||0,n);
  const newB=[...new Set(impRows.map(r=>String(r.batch).trim()))];const act=$('impAct').checked?[...new Set([...cfg.active,...newB])]:(cfg.active.length?cfg.active:[...bs].slice(0,1));
