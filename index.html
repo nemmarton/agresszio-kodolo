@@ -435,13 +435,13 @@ $('bFbOk').onclick=()=>$('dFb').close();
 $('dFb').addEventListener('close',()=>{if(pendingNext){pendingNext=false;nextBatch()}else checkBrief()});
 
 /* ---- post briefing ---- */
-const needBrief=it=>!!(it&&it.post&&posts[it.post]&&!codes[it.id]&&briefPost!==it.post);
+const needBrief=it=>!!(it&&it.post&&posts[it.post]&&!codes[it.id]&&briefPost!==it.post&&!reads[it.post]);
 function checkBrief(){const it=cur();if($('dFb')?.open)return;if(needBrief(it)&&!$('dPost').open&&!$('dWelcome').open)openPost(it.post,true)}
 function openPost(pid,must){const p=posts[pid];if(!p)return;postMust=must;$('pTitle').textContent=p.title||'Poszt';$('pDesc').textContent=p.desc||'';
  const u=$('pUrl');if(p.url&&/^https?:\/\//.test(p.url)){u.href=p.url;u.classList.remove('hide')}else u.classList.add('hide');
  const n=items.filter(x=>x.post===pid).length;$('pMeta').textContent=(must?'Olvasd el a poszt leírását, mielőtt a kommentjeit kódolod. ':'')+`${n} komment tartozik ehhez a poszthoz.`;
  const b=$('bPostOk');clearInterval(postTimer);postOpenAt=Date.now();
- if(must){const wait=Math.min(45,Math.max(5,Math.round([...(p.desc||'')].length/25)));let left=wait;b.disabled=true;b.textContent=`Elolvastam (${left})`;
+ if(must){const wait=Math.min(20,Math.max(3,Math.round([...(p.desc||'')].length/25)));let left=wait;b.disabled=true;b.textContent=`Elolvastam (${left})`;
   postTimer=setInterval(()=>{left--;if(left<=0){clearInterval(postTimer);b.disabled=false;b.textContent='Elolvastam, kezdhetem'}else b.textContent=`Elolvastam (${left})`},1000)}
  else{b.disabled=false;b.textContent='Bezárás'}
  $('dPost').dataset.pid=pid;$('dPost').showModal()}
