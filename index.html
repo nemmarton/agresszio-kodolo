@@ -288,18 +288,18 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ft=n=>Math.round(n).toLocaleString('hu-HU')+' Ft';
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const CB='v3';
+const CB='v3.1';
 const LV=[
  [1,'Nincs támadás','semmit','#00a05a','Semleges, támogató, informáló vagy kérdező komment. Él nélküli, érvelő kritika a döntésről vagy a véleményről. Célpont nélküli indulat.','„Szerintem ez a döntés rossz, mert drágább lesz a bérlet.”'],
  [2,'Tüskés él','nyugalmat','#0a5cff','A célpont tetteit vagy véleményét éllel minősíti: gúny, irónia, lekezelő hang, számonkérés. A személyt még nem támadja.','„Gratulálok, ezt is sikerült elrontani.” · „Majd biztos most megoldják…”'],
  [3,'Személyes leértékelés','arcot','#7a4dff','A célpont képességét, jellemét, erkölcsét vagy hitelességét vitatja el. Kinevetés, megszégyenítés, hazugság vádja.','„Ez az ember egyszerűen hazudik.” · „Szégyellje magát, ha még van benne annyi.”'],
  [4,'Megalázás','méltóságot','#ffb400','Megalázó sértés, gyalázás, testének vagy szexualitásának lealacsonyítása. Egy csoport megbélyegzése veleszületett negatív tulajdonsággal.','„Egy szánalmas senki vagy.” · „Ezek mind lusta és buta népek.”'],
- [5,'Embertelenítés, kirekesztés','emberi mivoltot','#f26a1b','Az emberi mivolt tagadása: állat-, kártevő-, betegség- vagy szemétmetafora. A közösségből való kizárás követelése, a létjogosultság tagadása, törvényen kívüli büntetés vagy megsemmisülés kívánása erőszak megnevezése nélkül.','„Ezek nem emberek, hanem patkányok.” · „Nincs helye köztünk ennek a féregnek.”'],
+ [5,'Embertelenítés, kirekesztés','emberi mivoltot','#f26a1b','Az emberi mivolt tagadása: állat-, kártevő-, betegség- vagy szemétmetafora. A közösségből való kizárás követelése vagy helyeslése, a létjogosultság tagadása, törvényen kívüli büntetés vagy megsemmisülés kívánása erőszak megnevezése nélkül.','„Ezek nem emberek, hanem patkányok.” · „Nincs helye köztünk ennek a féregnek.”'],
  [6,'Fizikai fenyegetés','biztonságot','#e6261f','Erőszakkal vagy halállal való fenyegetés, ezek kívánása, az erőszakra való felszólítás vagy az ellene elkövetett erőszak helyeslése. A személyes adatokkal való fenyegetőzés is ide tartozik.','„Kötelet nekik.” · „Tudom, hol laksz.”']];
 const WZ=[
  ['Van a kommentnek célpontja?','Személy, megnevezett közszereplő, emberek csoportja, vagy emberekből álló intézmény (párt, rendőrség, szerkesztőség). Elvont dolog (rendszer, törvény, döntés) nem célpont.',null],
  ['Fenyegeti a célpont testét vagy életét?','Fenyegetés, erőszak vagy halál kívánása, felszólítás erőszakra, az erőszak helyeslése.',6],
- ['Tagadja az emberi mivoltát, vagy kizárná a közösségből?','Állat-, kártevő- vagy betegségmetafora, „nincs helye köztünk”, megsemmisülés kívánása erőszak megnevezése nélkül.',5],
+ ['Tagadja az emberi mivoltát, vagy kizárná a közösségből?','Állat-, kártevő- vagy betegségmetafora, „nincs helye köztünk”, kirekesztés helyeslése, megsemmisülés kívánása erőszak megnevezése nélkül.',5],
  ['Megalázza a célpontot?','Gyalázó sértés, neki címzett szidalom, testének vagy szexualitásának lealacsonyítása, csoport megbélyegzése veleszületett rossz tulajdonsággal.',4],
  ['A célpont személyét támadja?','Képességét, jellemét, erkölcsét vagy hitelességét vitatja el, kinevetteti, megszégyeníti.',3],
  ['A célpont tetteit vagy véleményét éllel minősíti?','Gúny, irónia, lekezelés, számonkérés.',2]];
@@ -316,14 +316,15 @@ const HELP={
  szabalyok:['Szabályok',`<h2>Kiegészítő szabályok</h2>
 <h3>Célpont</h3><ul><li>Elvont dolog (rendszer, döntés, törvény, „ez az ország”) nem célpont. Ha csak ilyen van, a pontszám legfeljebb 2.</li><li>Az emberekből álló intézmény (párt, kormány, rendőrség) a tagjaira nézve célpont, csoportként kezeld.</li><li>A <b>@névvel</b> kezdődő válasz célpontja a megszólított kommentelő.</li><li>Több célpont esetén a legsúlyosabban támadott célpont szintje számít.</li></ul>
 <h3>Forma</h3><ul><li>Az udvarias, hosszú vagy kérdésformájú fogalmazás nem csökkent. Ha a kérdés valójában sértés („Ez ember vagy állat?”), a sértés szintjét kapja.</li><li>Az irónia a jelentése szerint pontozandó. A gúnyos dicséret, amely a célpontot kinevetteti, 2-es vagy 3-as.</li></ul>
-<h3>Idézés és említés</h3><ul><li>Csak a szerző saját aktusát pontozd. Mások szavainak idézése, események leírása nem számít, hacsak a szerző nem teszi magáévá.</li><li>A törvényes felelősségre vonás követelése („le kell mondania”, „bíróság elé vele”) 2-es. A törvényen kívüli büntetés kívánása 5-ös, az erőszakosé 6-os.</li></ul>
-<h3>Kontextus</h3><ul><li>A közismert, nyilvánvalóan túlzó szólás baráti összefüggésben nem fenyegetés („megfojtalak, ha megint lekésed a meccset”). Ellenséges összefüggésben ugyanez 6-os.</li><li>A videó vagy a poszt témája csak a célpont és a jelentés azonosításához használható, a pontot nem emeli.</li></ul>`],
+<h3>Idézés és említés</h3><ul><li>Csak a szerző saját aktusát pontozd. Mások szavainak idézése, események leírása nem számít, hacsak a szerző nem teszi magáévá.</li><li>A törvényes felelősségre vonás követelése („le kell mondania”, „bíróság elé vele”) 2-es. A törvényen kívüli büntetés kívánása 5-ös, az erőszakosé 6-os.</li><li><b>Egy csoport vagy személy kirekesztésének helyeslése ugyanúgy 5-ös, mint a követelése</b>, akkor is, ha a komment udvarias vagy rövid. Ilyen például, ha a szerző egyetért azzal, hogy valakik ne költözhessenek a faluba. Ha csak megértést fejez ki vagy a szabályról kérdez, de a kizárást nem helyesli, nem 5-ös.</li></ul>
+<h3>Kontextus</h3><ul><li>A közismert, nyilvánvalóan túlzó szólás baráti összefüggésben nem fenyegetés („megfojtalak, ha megint lekésed a meccset”). Ellenséges összefüggésben ugyanez 6-os.</li><li>A videó vagy a poszt témája csak a célpont és a jelentés azonosításához használható, a pontot nem emeli. Azt viszont a posztból vagy a szülő kommentből kell megállapítani, hogy a szerző mivel ért egyet.</li></ul>`],
  peldak:['Határesetek',`<h2>Határesetek</h2><div class="scroll"><table class="stack"><thead><tr><th>Komment</th><th>Szint</th><th>Miért</th></tr></thead><tbody>${[
  ['„Ez a bíró vak, mint egy tégla.”',3,'A bíró képességét vitatja el, de nem alázza meg.'],
  ['„Meddig tűrjük még ezt?”',2,'Számonkérő él, de nincs személy elleni támadás vagy fenyegetés.'],
  ['„Meddig tűrjük még, hogy ezek a patkányok itt éljenek?”',5,'A csoportot állatnak nevezi, és a létjogosultságát vitatja.'],
  ['„Le kell mondania, és el kell számolnia a tetteivel.”',2,'Törvényes felelősségre vonást követel.'],
  ['„Egy ilyen embert a falu szélén kellene hagyni, hadd döglődjön.”',5,'Kirekesztést és pusztulást kíván, erőszak megnevezése nélkül.'],
+ ['„Jól teszi a falu, hogy nem engedi be őket.”',5,'Egy csoport kizárását helyesli, sértő szó nélkül is.'],
  ['„Lekéne verni, hogy térjen észhez.”',6,'Erőszakot kíván a célpontnak.'],
  ['„A képviselő asszony biztos nagyon sokat dolgozott ezen a 3 soros javaslaton. 😂”',3,'Gúnyos dicséret, amely a célpontot nevetségessé teszi.'],
  ['„A nyilatkozatában azt mondta: »ezek a férgek«. Szégyen, hogy ilyet mondhat egy miniszter.”',3,'Az idézett „férgek” nem a szerző aktusa. A miniszter elleni szégyenítés a saját aktusa.'],
@@ -463,7 +464,7 @@ $('wzNo').onclick=()=>{if(wz===0||wz>=WZ.length-1)return wzEnd(1);wz++;wzShow()}
 addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;const t=e.target.tagName;if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;if($('vCode').classList.contains('hide'))return;
  if(/^[1-6]$/.test(e.key))setPick(+e.key);else if(e.key==='0')setPick(0);else if(e.key==='Enter'){if(curPick()!==null){e.preventDefault();confirmPick()}}else if(e.key==='Escape')clearPick();else if(e.key==='ArrowLeft')$('bPrev').click();else if(e.key==='ArrowRight')$('bNext').click();else if(e.key==='d'||e.key==='D')$('bWizard').click();else if(e.key==='p'||e.key==='P')$('bPost').click();else if(e.key==='?')showHelp('skala')});
 
-const INSTR_V='v3-2026-12';let instrOpenAt=0;
+const INSTR_V='v3.1-2026-12';let instrOpenAt=0;
 const HOWTO=`<h2>Hogyan működik a kódoló?</h2><p>Magyar közösségimédia-kommentek agresszivitását fogod pontozni egy hatfokú skálán: azt, mekkora támadást él meg a komment célpontja. A kommentek között sértő és gyűlölködő szövegek is lesznek.</p><ul>
 <li>A kommentek posztonként vagy videónként jönnek. Minden új poszt előtt, és minden belépéskor, el kell olvasnod a poszt rövid leírását; ezt is díjazzuk. Kódolás közben a <b>Poszt leírása</b> gombbal (<kbd>P</kbd>) bármikor visszanézheted.</li>
 <li>A szintet egy koppintással (vagy az <kbd>1</kbd>–<kbd>6</kbd> billentyűvel, a „nem értelmezhetőt” a <kbd>0</kbd>-val) választod ki, majd mented: még egy koppintás ugyanarra a szintre, az <kbd>Enter</kbd>, vagy telefonon a képernyő alján a <b>✓ Mentés</b> gomb. Mentés után a következő kommentre lépsz. Telefonon a komment szövegén balra/jobbra húzva is lapozhatsz. Ha tévedtél, az <b>Előző</b> gombbal visszaléphetsz és javíthatsz.</li>
